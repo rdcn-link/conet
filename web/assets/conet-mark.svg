@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" role="img" aria-labelledby="title desc">
-  <title id="title">CONET</title>
+  <title id="title">CoNet</title>
   <desc id="desc">相连的四个节点构成连续的协作网络。</desc>
   <rect width="56" height="56" rx="16" fill="#e1f1f2"/>
   <g transform="translate(10 10) scale(1.125)" fill="#15828f" stroke="#15828f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

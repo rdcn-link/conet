@@ -144,8 +144,12 @@ object Definition {
   val tags=n.path("presentation").path("tags");if(!tags.isMissingNode)require(tags.isArray&&tags.size<=8&&tags.elements.asScala.forall(t=>t.isTextual&&t.asText.length<=32),"标签最多 8 项，每项最多 32 字符")
   val max=n.path("limits").path("max_result_bytes").asLong(8L*1024*1024);require(max>0&&max<=64L*1024*1024,"结果上限须介于 1 字节和 64 MiB")
   val queued=n.path("limits").path("max_queued").asInt(4);require(queued>=1&&queued<=100,"队列上限须介于 1 和 100")
-  val knownViews=Set("metrics","table","scatter","geojson")
-  n.path("result").path("views").elements.asScala.foreach(v=>require(knownViews(v.path("type").asText),"不支持的结果视图"))
+  val knownViews=Set("metrics","table","text","scatter","geojson")
+  n.path("result").path("views").elements.asScala.foreach { view=>
+   val kind=view.path("type").asText
+   require(knownViews(kind),"不支持的结果视图")
+   if(kind=="text")require(view.path("path").isTextual && view.path("path").asText.startsWith("/"),"文本结果需指定 JSON Pointer 路径")
+  }
   require(definition.artifacts.map(_.path("file").asText).distinct.size==definition.artifacts.size,"成果文件名重复")
   require(!definition.artifacts.exists(a=>Set("analysis.json","variables.yaml","metadata.json","report.md")(a.path("file").asText)),"成果文件名与系统成果冲突")
   definition

@@ -1,4 +1,4 @@
-# CONET App Builder
+# CoNet App Builder
 
 [English](README.md)
 
@@ -6,11 +6,11 @@
 
 配置、发布、API、存储、限制及成果解码插件契约见[应用开发指南](../docs/appbuilder_zh.md)。`cases/` 下的三个内置应用提供完整定义。
 
-在 CONET 仓库根目录执行：
+在 CoNet 仓库根目录执行：
 
 ```bash
 sbt -batch 'appbuilder/test' test stage
 bin/conet restart-web
 ```
 
-[工作空间与共享托管](../docs/workspaces_zh.md)
+[共享托管](../docs/shared-hosting_zh.md)

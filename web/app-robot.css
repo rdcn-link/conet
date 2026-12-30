@@ -1,0 +1,19 @@
+.app-robot [hidden]{display:none!important}
+.app-robot .robot-actions{flex-wrap:wrap}
+.app-robot .robot-schedule>div{display:flex;gap:8px;align-items:baseline}
+.app-robot .robot-schedule strong{color:var(--conet-ink)}
+.app-robot button:disabled{opacity:.6;cursor:default}
+.app-robot :is(button,a,select,textarea,summary):focus-visible{outline:2px solid var(--conet-accent);outline-offset:3px}
+.app-robot #records{list-style:none;padding:0;margin:0}
+.app-robot .candidate-item[aria-current="true"]{border-color:var(--conet-accent)!important;background:var(--conet-tint)!important}
+.app-robot .candidate-item strong{margin:0 0 4px;overflow-wrap:anywhere}
+.app-robot .draft-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.app-robot .draft-heading h2{overflow-wrap:anywhere}
+.app-robot #detail-state{color:#527c74;font-size:12px}
+.app-robot .candidate-detail details{margin-top:10px;border:1px solid var(--conet-border);border-radius:8px}
+.app-robot .candidate-detail summary{padding:9px 12px;cursor:pointer}
+.app-robot .candidate-detail pre{margin:0}
+.app-robot #review{display:grid;gap:8px;border-top:1px solid var(--conet-border);padding-top:14px;margin-top:16px}
+.app-robot #review textarea{resize:vertical;width:100%;font:inherit;color:#3d6d68;border:1px solid var(--conet-field-border);border-radius:8px;padding:8px 10px}
+.app-robot #message:empty{display:none}
+.app-robot #message[data-error],.app-robot .draft-error{color:#9a3930}

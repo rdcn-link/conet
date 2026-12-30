@@ -48,7 +48,7 @@ for port in [28701,28702,28703,28710,28711,28712,28713,28714,28720,28731,28732,2
 for rule in reversed(rules):subprocess.check_call(['iptables','-I','INPUT','1',*rule])
 tls=root/'tls';tls.mkdir(exist_ok=True)
 def openssl(*args):subprocess.run(['openssl',*map(str,args)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-if not (tls/'ca.pem').exists():openssl('req','-x509','-newkey','rsa:2048','-nodes','-days','30','-keyout',tls/'ca.key','-out',tls/'ca.pem','-subj','/CN=CONET benchmark CA')
+if not (tls/'ca.pem').exists():openssl('req','-x509','-newkey','rsa:2048','-nodes','-days','30','-keyout',tls/'ca.key','-out',tls/'ca.pem','-subj','/CN=CoNet benchmark CA')
 (tls/'extensions.cnf').write_text('subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth,clientAuth\n')
 for name in ['a','b','c','union']:
     if not (tls/(name+'.pem')).exists():
@@ -74,12 +74,12 @@ for name,dataset in [('a','terrain'),('b','imagery'),('c','channels')]:
 write(root/'union.yaml',u)
 app_token=root/'app.token'
 if not app_token.exists():secret(app_token,json.loads(command([root/'union/bin/union-admin','create-account',root/'union-credentials','--subject','conet-benchmark','--role','runner']))['token'])
-connection=dict(union_url=u['public_url'],ca=str(tls/'ca.pem'),token_file=str(app_token),platform='CONET',node_urls={n:f'dacp://127.0.0.1:{ports[n]}' for n in 'abc'},web_urls={n:f'http://127.0.0.1:{webs[n]}' for n in webs})
+connection=dict(union_url=u['public_url'],ca=str(tls/'ca.pem'),token_file=str(app_token),platform='CoNet',node_urls={n:f'dacp://127.0.0.1:{ports[n]}' for n in 'abc'},web_urls={n:f'http://127.0.0.1:{webs[n]}' for n in webs})
 conet=root/'conet';network=conet/'.state/network';network.mkdir(parents=True,exist_ok=True)
 (network/'connection.json').write_text(json.dumps(connection))
 case=conet/'.state/cases/check-dams';(case/'data').mkdir(parents=True,exist_ok=True)
 (case/'data/manifest.json').write_bytes((root/'data/manifest.json').read_bytes());(case/'connection.json').write_text(json.dumps(connection))
-write(conet/'conet.yaml',dict(name='CONET benchmark',host='0.0.0.0',port=28720,cases=[dict(id='check-dams',title='山洪沟道淤地坝识别',description='Remote benchmark',directory='check-dams')],centers=centers,hosting=dict(enabled=False),appbuilder=dict(execution=dict(max_running=1,max_queued=2,min_free_bytes=1073741824))))
+write(conet/'conet.yaml',dict(name='CoNet benchmark',host='0.0.0.0',port=28720,cases=[dict(id='check-dams',title='山洪沟道淤地坝识别',description='Remote benchmark',directory='check-dams')],centers=centers,hosting=dict(enabled=False),appbuilder=dict(execution=dict(max_running=1,max_queued=2,min_free_bytes=1073741824))))
 (root/'tmp').mkdir(exist_ok=True)
 processes={}
 for name in 'abc':start(name,[root/'node/bin/dacp-server',root/(name+'.yaml')])

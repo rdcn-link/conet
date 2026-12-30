@@ -14,7 +14,7 @@ object Main {
    case "hosting-down"=>HostedNode.down(settings)
    case "hosting-status"=>println(HostedNode.status(settings))
    case "serve"=>val web=new Web(settings);Runtime.getRuntime.addShutdownHook(new Thread(()=>web.close()));web.start();new CountDownLatch(1).await()
-   case "up"=>require(!Manager.running(settings),"CONET is already running");Network.up(settings);try{if(settings.config.path("hosting").path("enabled").asBoolean)HostedNode.up(settings);Manager.start(settings)}catch{case e:Throwable=>try HostedNode.stop(settings)finally Network.stop(settings);throw e}
+   case "up"=>require(!Manager.running(settings),"CoNet is already running");Network.up(settings);try{if(settings.config.path("hosting").path("enabled").asBoolean)HostedNode.up(settings);Manager.start(settings)}catch{case e:Throwable=>try HostedNode.stop(settings)finally Network.stop(settings);throw e}
    case "down"=>HostedNode.stop(settings);Manager.stop(settings);Network.stop(settings)
    case "restart-web"=>Manager.stop(settings);Manager.start(settings)
    case "status"=>println(xstream.util.Json.mapper.writerWithDefaultPrettyPrinter.writeValueAsString(Manager.status(settings)))
@@ -40,7 +40,7 @@ object Manager {
   };Support.write(s.state.resolve("apps.json"),Support.arr(remaining));require(remaining.isEmpty,"Application is still stopping")
  }
  def start(s:Settings):Unit={
-  require(!running(s),"CONET is already running");require(Files.isRegularFile(s.network.resolve("connection.json")),"Start the network first with bin/conet up")
+  require(!running(s),"CoNet is already running");require(Files.isRegularFile(s.network.resolve("connection.json")),"Start the network first with bin/conet up")
   s.cases.foreach(c=>{val path=s.caseState(c.path("id").asText);Files.createDirectories(path);Support.write(path.resolve("connection.json"),s.connection)})
   val p=new ProcessBuilder("setsid",s.root.resolve("bin/conet").toString,"serve").directory(s.root.toFile).redirectInput(ProcessBuilder.Redirect.from(Path.of("/dev/null").toFile)).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(s.state.resolve("portal.log").toFile)).start()
   val r=Support.obj.put("name","conet").put("pid",p.pid).put("cwd",s.root.toString).put("start",startTime(p.pid));Support.write(s.state.resolve("apps.json"),Support.arr(Seq(r)))
@@ -48,7 +48,7 @@ object Manager {
    val deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(60)
    val ports=Seq(s.config.path("port").asInt)
    ports.foreach{port=>var ready=false;while(!ready&&alive(p.pid)&&System.nanoTime()<deadline){ready=scala.util.Try(Support.get(s"http://127.0.0.1:$port/api/config",1)).isSuccess;if(!ready)Thread.sleep(100)};require(ready,s"Web service $port did not become ready; see .state/portal.log")}
-   println(s"CONET: http://${s.publicHost}:${s.config.path("port").asInt}/")
+   println(s"CoNet: http://${s.publicHost}:${s.config.path("port").asInt}/")
   }catch{case e:Throwable=>stop(s);throw e}
  }
 }

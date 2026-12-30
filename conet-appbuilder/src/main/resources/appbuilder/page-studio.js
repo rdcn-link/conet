@@ -72,9 +72,8 @@ function attach({payload,post,apply,publish,onStatus}){
     const validated=await post('/api/appbuilder/validate',next),app=validated.application;
     app.presentation??={};const preferences=app.presentation.design||{};
     const spatial=app.inputs.some(f=>['polygon','cone'].includes(f.widget));
-    const palette=ConetPresentation.presets.find(p=>p.theme===(app.presentation.theme||'coast'));
-    const accents={coast:'#147f91',forest:'#287653',indigo:'#6652ac',amber:'#a96421',rose:'#ab526d'};
-    app.presentation.page={layout:spatial?'stacked':'split',hero:'banner',surface:'soft',density:'comfortable',...preferences,accent:accents[palette?.theme||'coast'],heading:app.title,intro:app.description};
+    const palette=ConetPresentation.presets.find(p=>p.theme===app.presentation.theme)||ConetPresentation.presets[0];
+    app.presentation.page={layout:spatial?'stacked':'split',hero:'banner',surface:'soft',density:'comfortable',...preferences,accent:palette.accent,heading:app.title,intro:app.description};
     const converted=await post('/api/appbuilder/convert',{application:app,job:next.job_yaml});next.application_yaml=converted.application_yaml;
     reply='已按输入表单、结果展示和外观配置生成界面。可以继续对话调整，也可以返回修改配置后再次生成。';
    }

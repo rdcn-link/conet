@@ -6,7 +6,7 @@ The three case applications use the **Tianditu JavaScript API 4.0** for geograph
 - Emergency response: geographic basemap, region selection and impact overlays. Before/after imagery and the comparison slider display the case's synthetic source imagery.
 - Observatory: an interactive geographic map shows the three stations' configured demonstration locations. Sky selection and source/colour plots retain ICRS celestial coordinates; geographic maps do not represent the sky.
 
-The shared browser loader is `web/assets/tianditu.js`. Set its browser-application Key for the deployment, and configure permitted domains in the Tianditu console. Browser Keys are visible to visitors. Visitors need network access to the Tianditu API and tile services. The UI reports SDK loading failures; it does not substitute another map provider. CONET does not proxy or cache geographic tiles.
+The shared browser loader is `web/assets/tianditu.js`. Set its browser-application Key for the deployment, and configure permitted domains in the Tianditu console. Browser Keys are visible to visitors. Visitors need network access to the Tianditu API and tile services. The UI reports SDK loading failures; it does not substitute another map provider. CoNet does not proxy or cache geographic tiles.
 
 Case inputs and generated disaster features are synthetic. The station positions are illustrative configuration values, not verified observatory sites. The basemap does not validate scientific results.
 

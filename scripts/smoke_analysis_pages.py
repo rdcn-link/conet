@@ -9,7 +9,7 @@ async def main():
   b=await pw.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
   page=await b.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   records=[{'id':'run-1','app_id':'amber','app_title':'金色应用','state':'failed','created_at':'2026-11-15T08:00:00Z','error':'环境准备失败；缺少算子 test@1.0','publications':[]}, {'id':'run-2','app_id':'forest','app_title':'森林应用','state':'succeeded','created_at':'2026-11-15T08:01:00Z','publications':[]}]
-  definitions={a:{'id':a,'title':title,'presentation':{'theme':a,'page':{'layout':'editorial','accent':'#ff0000'},'background':{'image':'/should-not-load.svg'}},'inputs':[{'id':'threshold','label':'筛选阈值','widget':'number'}],'result':{'views':[{'type':'table','path':'/rows','title':'数据预览','columns':['value']}],'artifacts':[]}} for a,title in [('amber','金色应用'),('forest','森林应用')]}
+  definitions={a:{'id':a,'title':title,'presentation':{'theme':a,'page':{'layout':'editorial','accent':'#ff0000'},'background':{'image':'/should-not-load.svg'}},'inputs':[{'name':'threshold','label':'筛选阈值','widget':'number'}],'result':{'views':[{'type':'table','path':'/rows','title':'数据预览','columns':['value']}],'artifacts':[]}} for a,title in [('amber','金色应用'),('forest','森林应用')]}
   async def api(route):
    path=route.request.url.split('?')[0].replace(BASE,'')
    if path=='/apps/observatory/api/config':data={'application':{**definitions['forest'],'id':'observatory'},'manifest':{},'web_urls':{}}

@@ -1,0 +1,11 @@
+.admin-main [hidden],.admin-main #message:empty{display:none!important}
+.admin-main .admin-panel{margin-top:22px}
+.admin-main #login{display:grid;gap:10px;max-width:460px;padding:20px;background:var(--conet-surface);border:1px solid var(--conet-border);border-radius:12px}
+.admin-main input{min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--conet-field-border);border-radius:var(--conet-control-radius);background:var(--conet-surface);color:var(--conet-ink)}
+.admin-main form button{justify-self:start}
+.admin-main button:disabled{opacity:.65;cursor:default}
+.admin-main :is(button,a,input):focus-visible{outline:2px solid var(--conet-accent);outline-offset:3px}
+.admin-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px}
+.admin-main #message{margin:0 0 16px}
+.admin-main #message[data-error]{color:#9a3930}
+@media(max-width:600px){.admin-links{grid-template-columns:1fr}}

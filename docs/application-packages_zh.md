@@ -1,6 +1,6 @@
 # 应用程序包
 
-CONET 应用程序包（`*.conetapp`）是应用的可移交交付单元，包含输入表单、变量绑定、结果展示及固定的 XStream Job。在 App Builder 导入后核对依赖，点击“加载并发布”，应用就会注册并立即获得 `/apps/<id>/` 访问地址。用户通过该页面提交分析。仅导入只形成可编辑草稿，不执行 Job，也不发布应用。
+CoNet 应用程序包（`*.conetapp`）是应用的可移交交付单元，包含输入表单、变量绑定、结果展示及固定的 XStream Job。在 App Builder 导入后核对依赖，点击“加载并发布”，应用就会注册并立即获得 `/apps/<id>/` 访问地址。用户通过该页面提交分析。仅导入只形成可编辑草稿，不执行 Job，也不发布应用。
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
   W --> R[提交分析]
 ```
 
-`.conetapp` 是 CONET 应用专用后缀，文件内部采用标准 ZIP 格式，可用 ZIP 工具检查。HTTP 导出保留 `Content-Type: application/zip`。
+`.conetapp` 是 CoNet 应用专用后缀，文件内部采用标准 ZIP 格式，可用 ZIP 工具检查。HTTP 导出保留 `Content-Type: application/zip`。
 
 ## 包内容
 
@@ -25,7 +25,7 @@ application.conetapp
 └── background.png 或 background.jpg（可选）
 ```
 
-清单采用 `format: conet-application`、`version: 1`。CONET 导出时记录引用的算子版本及可选的 `data_scope`，用于说明依赖。`application.yaml` 内的 Job 引用固定为 `job.yaml`。自定义上传的 PNG/JPEG 封面随包保存，导入时恢复；标准 `/assets/` 封面及 HTTPS 封面保留 URL 引用。包不包含数据集、上传输入、运行历史、结果、算子二进制、运行环境、服务凭据或模型 API 配置。
+清单采用 `format: conet-application`、`version: 1`。CoNet 导出时记录引用的算子版本及可选的 `data_scope`，用于说明依赖。`application.yaml` 内的 Job 引用固定为 `job.yaml`。自定义上传的 PNG/JPEG 封面随包保存，导入时恢复；标准 `/assets/` 封面及 HTTPS 封面保留 URL 引用。包不包含数据集、上传输入、运行历史、结果、算子二进制、运行环境、服务凭据或模型 API 配置。
 
 目标部署须具备相应算子和运行环境。数据集或 manifest 绑定需要本地配置有效的 `data.scope`；显式远程 URI 须可访问。仅接收上传文件的应用可以省略 `data.scope`。文件上传需要共享托管节点。加载时校验配置的数据上下文及应用定义；实际算子可用性、数据权限由执行服务在分析时检查。
 

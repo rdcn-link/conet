@@ -38,7 +38,7 @@ object Usage {
   def rows(m:scala.collection.mutable.Map[String,Long]):JsonNode=Values.array(m.toVector.sortBy{case(k,v)=>(-v,k)}.map{case(k,v)=>Values.obj.put("id",k).put("name",nodeNames.getOrElse(k,k)).put("count",v)})
   val out=Values.obj.put("submissions",jobs.size).put("recorded_at",java.time.Instant.now.toString)
   out.set[JsonNode]("apps",rows(apps));out.set[JsonNode]("datasets",rows(datasets));out.set[JsonNode]("operators",rows(operators));out.set[JsonNode]("nodes",rows(nodes))
-  out.put("scope","CONET App Builder job records; dataset uses once per submitted job, operator calls once per observed step and attempt, node receipts once per execution and node")
+  out.put("scope","CoNet App Builder job records; dataset uses once per submitted job, operator calls once per observed step and attempt, node receipts once per execution and node")
   out.put("observed_jobs",jobs.count(_.has("usage")));out
  }
 }

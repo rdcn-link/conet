@@ -4,7 +4,7 @@
 
 ## Shared-network execution
 
-Verified locally with Java 17, the Scala CONET service, one Union, seven members, fourteen datasets and the full synthetic inputs. Requests use the actual Scala DACP SDK and execute on DACP/Union/XStream services.
+Verified locally with Java 17, the Scala CoNet service, one Union, seven members, fourteen datasets and the full synthetic inputs. Requests use the actual Scala DACP SDK and execute on DACP/Union/XStream services.
 
 | Case | Verified Union Job | Result |
 |---|---|---|
@@ -92,16 +92,16 @@ The public-page test stubs the external map frame to verify form, history and pr
 A new observatory run returned **3,118 matches**. Its read-only archive, independently shared page, public metadata/report and permitted CSV were verified. DACP bytes reading returned **729,598 bytes** with the expected SHA-256; the records view returned 3,118 rows. A real `read_item@1.0` Job submitted to the Union read the same hosted result and returned 3,118 rows (Job `74a92337-dba9-4b8b-a8b5-cb260d1c2eee`). Withdrawing a separate test publication removed its Catalog entry and made its share API return HTTP 410. The test reader account was restricted to `reader` and disabled after verification. These are synthetic demonstration results, not scientific validation.
 
 ```bash
-python3 scripts/smoke_workspaces.py --url http://127.0.0.1:8870
+python3 scripts/smoke_analysis_pages.py
 python3 scripts/smoke_products.py --output /tmp/product-run.json
 python3 scripts/smoke_products_browser.py --run /tmp/product-run.json --output /tmp/product-share.json
 python3 scripts/smoke_hosted_products.py --product /tmp/product-share.json --root /path/to/conet --dacp-home /path/to/dacp-codex
 ```
 
 
-## Anonymous workspace checks
+## Portal checks
 
-The Scala suites cover anonymous authoring and storage, removed authentication routes, single-user shared storage, origin checks, traversal and symlink rejection, quotas, immutable publication snapshots, and read-only result archives. Run `scripts/smoke_workspaces.py` for local HTTP and browser verification without credentials.
+The Scala suites cover administrator sessions, application authoring, shared storage, origin checks, traversal and symlink rejection, quotas, immutable publication snapshots and read-only result archives. The browser checks cover public analysis records and their result details.
 
 ## Application packages and file inputs
 
@@ -109,7 +109,7 @@ The Scala suites cover anonymous authoring and storage, removed authentication r
 
 ## Execution verification — 17 November 2026
 
-All eleven scientific case operators were built and approved in the configured local public repository with explicit roles, implementation types, output Views and parameter documentation. Fresh real Union submissions succeeded for `check-dams`, `observatory`, `emergency` and the published `observatory-builder-demo`. A newly uploaded three-row CSV also completed through the shared node and Union. CONET was rebuilt and the web process restarted; the seven scientific nodes and shared node remained running. Repository publication and operator callbacks are prerequisites, rather than exceptions to remote operator policy.
+All eleven scientific case operators were built and approved in the configured local public repository with explicit roles, implementation types, output Views and parameter documentation. Fresh real Union submissions succeeded for `check-dams`, `observatory`, `emergency` and the published `observatory-builder-demo`. A newly uploaded three-row CSV also completed through the shared node and Union. CoNet was rebuilt and the web process restarted; the seven scientific nodes and shared node remained running. Repository publication and operator callbacks are prerequisites, rather than exceptions to remote operator policy.
 
 ## Remote deployment verification — 17 November 2026
 

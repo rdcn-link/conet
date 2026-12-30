@@ -23,11 +23,13 @@ final class JobControl {
 trait JobBackend {
  def datasets(scope:String):Map[String,String]
  def webUrls:JsonNode
+ def usesUnion:Boolean=false
  def details(jobId:String):Option[JsonNode]=None
  def sourceBindings(job:JsonNode):Vector[JsonNode]=Vector.empty
  def execute(job:String,variables:JsonNode,limit:Long,control:JobControl,started:String=>Unit,status:JsonNode=>Unit):Array[Byte]
 }
 object UnionBackend {
+ private val dashboardHttp=java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(2)).build()
  def failureReason(status:JsonNode):Option[String]={
   val f=status.path("failure")
   Option(f.path("message").asText).filter(_.nonEmpty).map { message=>
@@ -40,6 +42,7 @@ object UnionBackend {
  }
 }
 final class UnionBackend(connection:()=>JsonNode) extends JobBackend {
+ override val usesUnion=true
  private def tls(c:JsonNode)=TlsConfig(ca=Some(Path.of(c.path("ca").asText)),tokenFile=Some(Path.of(c.path("token_file").asText)))
  def webUrls:JsonNode=connection().path("web_urls")
  override def details(jobId:String):Option[JsonNode]=try{
@@ -47,7 +50,7 @@ final class UnionBackend(connection:()=>JsonNode) extends JobBackend {
   val base=webUrls.path("union").asText.stripSuffix("/");val uri=java.net.URI.create(base+"/api/jobs/"+jobId)
   require(Set("http","https")(uri.getScheme),"看板地址无效")
   val request=java.net.http.HttpRequest.newBuilder(uri).timeout(java.time.Duration.ofSeconds(4)).GET.build()
-  val response=java.net.http.HttpClient.newHttpClient().send(request,java.net.http.HttpResponse.BodyHandlers.ofInputStream())
+  val response=UnionBackend.dashboardHttp.send(request,java.net.http.HttpResponse.BodyHandlers.ofInputStream())
   val bytes=try response.body.readNBytes(4*1024*1024+1)finally response.body.close()
   if(response.statusCode==200&&bytes.length<=4*1024*1024)Some(Json.mapper.readTree(bytes))else None
  }catch{case NonFatal(_)=>None}
@@ -57,8 +60,13 @@ final class UnionBackend(connection:()=>JsonNode) extends JobBackend {
   Using.resource(new Union(c.path("union_url").asText,tls(c),300)){union=>
    Using.resource(union.submit(job,variables=variables)){execution=>
     control.onCancel(()=>execution.cancel());control.check();started(execution.id)
+    def observe():Unit={
+     val flight=execution.status()
+     val dashboard=details(execution.id)
+     status(ExecutionProgress.observed(flight,dashboard))
+    }
     val monitor=Executors.newSingleThreadScheduledExecutor()
-    monitor.scheduleWithFixedDelay(new Runnable{def run():Unit=try status(execution.status())catch{case NonFatal(_)=>()}},0,1,TimeUnit.SECONDS)
+    monitor.scheduleWithFixedDelay(new Runnable{def run():Unit=try observe()catch{case NonFatal(_)=>()}},0,1,TimeUnit.SECONDS)
     try Using.resource(execution.results()){results=>results.foreach{event=>control.check();if(event.kind=="data"){require(bytes.size.toLong+event.data.length<=limit,"成果超过应用输出上限");bytes.write(event.data)}else if(Set("error","failed")(event.kind))throw new IllegalStateException("任务执行失败")}}
     catch {case NonFatal(error)=>
      val latest=scala.util.Try(execution.status()).toOption
@@ -67,12 +75,12 @@ final class UnionBackend(connection:()=>JsonNode) extends JobBackend {
      throw reason.map(message=>new IllegalStateException(message,error)).getOrElse(error)
     }
     finally {monitor.shutdownNow();monitor.awaitTermination(3,TimeUnit.SECONDS);control.onCancel(()=>())}
-    control.check();try status(execution.status())catch{case NonFatal(_)=>()}
+    control.check();try observe()catch{case NonFatal(_)=>()}
    }
   };bytes.toByteArray
  }
 }
-final class ApplicationService(val definition:Definition,val state:Path,manifest:()=>JsonNode,backend:JobBackend,val base:String,inputFiles:InputFiles=InputFiles.unavailable,sharedScheduler:Option[AnalysisScheduler]=None,val allowLocalOperators:Boolean=false) extends AutoCloseable {
+final class ApplicationService(val definition:Definition,val state:Path,manifest:()=>JsonNode,backend:JobBackend,val base:String,inputFiles:InputFiles=InputFiles.unavailable,sharedScheduler:Option[AnalysisScheduler]=None,val allowLocalOperators:Boolean=false,authorizeJob:JsonNode=>Unit=_=>()) extends AutoCloseable {
  val id=definition.id
  private val jobs=scala.collection.mutable.Map.empty[String,ObjectNode]
  private val admission=sharedScheduler.getOrElse(new AnalysisScheduler())
@@ -91,6 +99,10 @@ final class ApplicationService(val definition:Definition,val state:Path,manifest
   record
  }
  def get(identifier:String):Option[JsonNode]=synchronized{jobs.get(identifier).map(j=>withInputs(Values.copy(j)))}
+ def script(identifier:String):Option[String]=synchronized{
+  jobs.get(identifier).flatMap(j=>Option(j.get("job_yaml")).filter(_.isTextual).map(_.asText))
+ }
+ def progress(identifier:String):Option[JsonNode]=synchronized{jobs.get(identifier).map(ExecutionProgress.view(_,backend.usesUnion))}
  def inputStatus(identifier:String):JsonNode=get(identifier).getOrElse(throw new IllegalArgumentException("分析记录不存在")).path("input_retention")
  def retainInputs(identifier:String,keep:Boolean):JsonNode=synchronized{val record=jobs.getOrElse(identifier,throw new IllegalArgumentException("分析记录不存在"));inputFiles.retain(runDefinition(record),record,keep)}
  def rerun(identifier:String,submittedBy:Option[JsonNode]=None):(Int,JsonNode)=synchronized{
@@ -135,18 +147,29 @@ final class ApplicationService(val definition:Definition,val state:Path,manifest
  private def execute(identifier:String,control:JobControl):Unit={
   val output=state.resolve("results").resolve(identifier)
   try {
-   control.check();admission.checkDisk(state);val job=get(identifier).get;val definition=runDefinition(job);val m=if(job.path("manifest_snapshot").isObject)job.path("manifest_snapshot")else manifest();val scope=definition.config.path("data").path("scope").asText(id)
+   control.check();update(identifier)(_.put("admitted_at",now));admission.checkDisk(state)
+   // Read the stored snapshot without reparsing the definition to calculate input retention.
+   val job=synchronized{Values.copy(jobs(identifier))}
+   control.check();update(identifier)(_.put("script_parsing_at",now))
+   val definition=runDefinition(job)
+   control.check();update(identifier)(_.put("input_binding_at",now))
+   val m=if(job.path("manifest_snapshot").isObject)job.path("manifest_snapshot")else manifest();val scope=definition.config.path("data").path("scope").asText(id)
    val datasets=if(job.path("replay_variables").isObject)job.path("dataset_bindings").elements.asScala.map(n=>n.path("name").asText->n.path("uri").asText).toMap else if(definition.variableBindings.values.exists(_.has("dataset")))backend.datasets(scope)else Map.empty[String,String]
    control.check();val vars=if(job.path("replay_variables").isObject){
     val values=Values.copy(job.path("replay_variables"));definition.variableBindings.foreach{case(key,b)=>if(b.has("input")){val v=job.at("/"+b.path("input").asText.replace('.', '/'));values.set[JsonNode](key,if(v.isObject&&definition.fileFields.exists(_._1==b.path("input").asText))v.path("uri")else v)}};values
    }else definition.variables(job,m,datasets)
    val resolved=YamlDocument.parse(WorkflowVariables.resolve(definition.jobYaml,vars))
+   authorizeJob(resolved);control.check()
    val bindings=Values.array(datasets.toVector.map{case(name,uri)=>val n=Values.obj.put("name",name).put("uri",uri);val ids=resolved.path("steps").elements.asScala.filter(s=>s.path("operator").asText.startsWith("item_source@")&&s.path("params").path("uri").asText.startsWith(uri.stripSuffix("/")+"/")).map(s=>Json.mapper.getNodeFactory.textNode(s.path("id").asText)).toVector;n.set[JsonNode]("steps",Values.array(ids));n}++backend.sourceBindings(resolved))
-   update(identifier){j=>j.set[JsonNode]("dataset_bindings",bindings);j.set[JsonNode]("variables",vars);j.put("resolved_job_yaml",YamlDocument.dump(resolved))}
+   update(identifier){j=>j.set[JsonNode]("dataset_bindings",bindings);j.set[JsonNode]("variables",vars);j.put("resolved_job_yaml",YamlDocument.dump(resolved)).put("submission_started_at",now)}
    val raw=backend.execute(definition.jobYaml,vars,definition.config.path("limits").path("max_result_bytes").asLong(8L*1024*1024),control,
     executionId=>update(identifier){j=>if(!control.cancelled.get())j.put("job_id",executionId).put("state","running").put("started_at",now);j.set[JsonNode]("variables",vars)},
-    status=>update(identifier){j=>Usage.observe(j,status);j.set[JsonNode]("execution",status);j.put("updated_at",now)})
-   control.check();admission.checkDisk(state);require(raw.length.toLong<=definition.config.path("limits").path("max_result_bytes").asLong(8L*1024*1024),"成果超过应用输出上限");val result=Results.write(definition,output,raw,vars);val summary=Values.copy(Results.summary(definition,result));summary.put("job_id",get(identifier).get.path("job_id").asText)
+    status=>update(identifier){j=>
+     Usage.observe(j,status)
+     j.set[JsonNode]("execution",ExecutionProgress.retainPlacement(status,j.path("execution")))
+     j.put("updated_at",now)
+    })
+   control.check();update(identifier)(_.put("result_processing_at",now));admission.checkDisk(state);require(raw.length.toLong<=definition.config.path("limits").path("max_result_bytes").asLong(8L*1024*1024),"成果超过应用输出上限");val result=Results.write(definition,output,raw,vars);val summary=Values.copy(Results.summary(definition,result));summary.put("job_id",get(identifier).get.path("job_id").asText)
    val artifacts=Values.obj;definition.artifacts.foreach(a=>artifacts.put(a.path("id").asText,base+"/results/"+identifier+"/"+a.path("file").asText));artifacts.put("metadata",base+"/results/"+identifier+"/metadata.json").put("report",base+"/results/"+identifier+"/report.md");artifacts.put("analysis",base+"/results/"+identifier+"/analysis.json").put("variables",base+"/results/"+identifier+"/variables.yaml")
    val completed=Values.copy(get(identifier).get).put("state","succeeded").put("finished_at",now);completed.set[JsonNode]("summary",summary);completed.set[JsonNode]("result",result);completed.set[JsonNode]("artifacts",artifacts)
    control.check();ProductMetadata.write(definition,completed,output)

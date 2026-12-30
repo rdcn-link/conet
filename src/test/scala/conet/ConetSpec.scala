@@ -43,7 +43,7 @@ class ConetSpec extends AnyFunSuite {
   val root=Files.createTempDirectory("conet-test-")
   def port():Int={val s=new ServerSocket(0);try s.getLocalPort finally s.close()}
   val p=port();val casePort=port()
-  Support.writeText(root.resolve("conet.yaml"),s"""name: CONET
+  Support.writeText(root.resolve("conet.yaml"),s"""name: CoNet
 host: 127.0.0.1
 port: $p
 cases:
@@ -66,7 +66,7 @@ centers:
   Support.writeText(root.resolve(".state/cases/check-dams/data/a/sample.txt"),"12345")
   Support.writeText(root.resolve("cases/check-dams/job.yaml"),Files.readString(Path.of("cases/check-dams/job.yaml")))
   Support.writeText(root.resolve("cases/check-dams/application.yaml"),Files.readString(Path.of("cases/check-dams/application.yaml")))
-  Support.writeText(root.resolve("web/index.html"),"CONET")
+  Support.writeText(root.resolve("web/index.html"),"CoNet")
   Support.write(root.resolve(".state/cases/check-dams/web-jobs/old.json"),json("""{"id":"old","state":"running","created_at":"2026-01-01"}"""))
   val web=new Web(new Settings(root))
   try{

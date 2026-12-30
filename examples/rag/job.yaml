@@ -1,0 +1,76 @@
+name: RAG 文档问答与引用溯源
+steps:
+- id: read
+  title: 读取语料
+  operator: item_source@1.0
+  inputs: {}
+  params:
+    uri: $CORPUS_URI
+    view: bytes
+- id: parse
+  title: 解析文档
+  operator: conet_rag_parse@1.0
+  inputs:
+    source: read:result
+  params:
+    stage: parse
+- id: clean
+  title: 清洗与结构化
+  operator: conet_rag_clean@1.0
+  inputs:
+    source: parse:result
+  params:
+    stage: clean
+- id: chunk
+  title: 划分重叠片段
+  operator: conet_rag_chunk@1.0
+  inputs:
+    source: clean:result
+  params:
+    stage: chunk
+    chunk_size: $CHUNK_SIZE
+    overlap: $OVERLAP
+- id: index
+  title: 建立关键词索引
+  operator: conet_rag_index@1.0
+  inputs:
+    source: chunk:result
+  params:
+    stage: index
+- id: retrieve
+  title: 检索与重排
+  operator: conet_rag_retrieve@1.0
+  inputs:
+    source: index:result
+  params:
+    stage: retrieve
+    question: $QUESTION
+    top_k: $TOP_K
+- id: context
+  title: 组装引用上下文
+  operator: conet_rag_context@1.0
+  inputs:
+    source: retrieve:result
+  params:
+    stage: context
+    question: $QUESTION
+- id: generate
+  title: 生成摘录答案
+  operator: conet_rag_generate@1.0
+  inputs:
+    source: context:result
+  params:
+    stage: generate
+- id: cite
+  title: 核对并附上出处
+  operator: conet_rag_cite@1.0
+  inputs:
+    source: generate:result
+  params:
+    stage: cite
+- id: receive
+  title: 返回结果
+  operator: client_sink@1.0
+  inputs:
+    result: cite:result
+  params: {}

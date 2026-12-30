@@ -1,0 +1,75 @@
+/* Shared surfaces and spacing for CoNet pages. */
+:root {
+  color-scheme: light;
+  --conet-background: #f5f8f7;
+  --conet-surface: #fff;
+  --conet-tint: #edf3f1;
+  --conet-ink: #172a36;
+  --conet-muted: #62727b;
+  --conet-border: #dce5e4;
+  --conet-field-border: #d0e0dd;
+  --conet-highlight-line: #8bc6b8;
+  --conet-accent: #087b6f;
+  --conet-accent-hover: #126454;
+  --conet-monitor-bg: #102523;
+  --conet-monitor-surface: #1d3835;
+  --conet-monitor-border: #54887b78;
+  --conet-monitor-glow: #305952;
+  --conet-on-dark: #e8f4f0;
+  --conet-muted-on-dark: #b7cec7;
+  --conet-panel-radius: 9px;
+  --conet-control-radius: 6px;
+  --conet-page-width: 1200px;
+  --conet-page-gutter: clamp(16px, 3vw, 32px);
+  --conet-page-top: 22px;
+}
+
+body.conet-portal {
+  background: var(--conet-background);
+  color: var(--conet-ink);
+}
+
+.conet-portal > main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--conet-page-width);
+  margin: 0 auto;
+  padding: var(--conet-page-top) var(--conet-page-gutter) 56px;
+}
+
+.conet-portal > main > .conet-section-banner { margin-block-start: 0; }
+
+:where(.conet-portal, .published-app) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--conet-accent);
+  outline-offset: 3px;
+}
+
+.conet-portal :is(.case-card, .center-card, .dataset, .product-card, .entry-grid > a, .update-list,
+  .candidate-list, .candidate-detail, .record-group, .record-filters) {
+  border-color: var(--conet-border);
+  border-radius: var(--conet-panel-radius);
+  box-shadow: none;
+}
+
+.conet-portal :is(.case-card, .dataset, .product-card, .entry-grid > a):hover {
+  border-color: var(--conet-highlight-line);
+}
+
+.conet-portal .conet-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid var(--conet-border);
+  border-radius: var(--conet-panel-radius);
+  background: var(--conet-surface);
+}
+
+.conet-portal .conet-list > :is(article, button) {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.conet-portal .conet-list > :is(article, button):not(:last-child) { border-bottom: 1px solid var(--conet-border); }
+.conet-portal .conet-list > :is(article, button):hover { background: var(--conet-tint); transform: none; }

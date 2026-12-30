@@ -6,7 +6,7 @@ Published applications are listed on the **Application services** page (`/servic
 
 [中文](appbuilder_zh.md) · [Home](../README.md)
 
-CONET App Builder publishes analysis applications from an application definition and a fixed XStream Job. Published forms can be viewed anonymously; authoring and execution require no login. Union credentials and network endpoints are supplied by the CONET deployment; they are never entered in the browser.
+CoNet App Builder publishes analysis applications from an application definition and a fixed XStream Job. Published forms can be viewed anonymously; authoring and execution require no login. Union credentials and network endpoints are supplied by the CoNet deployment; they are never entered in the browser.
 
 ## Publish an application
 
@@ -77,7 +77,7 @@ The complete examples are:
 - [Observatory](../cases/observatory/application.yaml): cone, matching radius and signal-to-noise inputs; JSON decoding; sky and color scatter plots and CSV.
 - [Emergency](../cases/emergency/application.yaml): polygon, nested event fields and availability selection; source status, spatial results and affected-assets table.
 
-For a working template, copy the observatory definition, change `id` and `title`, and retain `data.scope: observatory`. `data.scope` selects an administrator-configured dataset context and its manifest; currently the available contexts are `check-dams`, `observatory` and `emergency`. Adding another data context requires configuring its data and manifest in CONET. Publishing a new analysis against an existing context requires no server-code change.
+For a working template, copy the observatory definition, change `id` and `title`, and retain `data.scope: observatory`. `data.scope` selects an administrator-configured dataset context and its manifest; currently the available contexts are `check-dams`, `observatory` and `emergency`. Adding another data context requires configuring its data and manifest in CoNet. Publishing a new analysis against an existing context requires no server-code change.
 
 ### Inputs
 
@@ -135,7 +135,7 @@ The workbench shows persisted counters, also available at `GET /api/appbuilder/s
 | Operator calls | Once per observed step and execution attempt; two steps using the same operator count twice. |
 | Node task receipts | Once per node identity and confirmed execution ID in Union execution records; placement alone is not counted. |
 
-Counters cover jobs submitted through CONET applications, not every job submitted directly to the Union. Events are deduplicated and persisted in job records, so polling and server restart do not increase counts. Older records without observation data contribute only to application submissions. Node observations use the configured Union dashboard; unavailable observations are not estimated as receipts. Job records must be retained to retain statistics.
+Counters cover jobs submitted through CoNet applications, not every job submitted directly to the Union. Events are deduplicated and persisted in job records, so polling and server restart do not increase counts. Older records without observation data contribute only to application submissions. Node observations use the configured Union dashboard; unavailable observations are not estimated as receipts. Job records must be retained to retain statistics.
 
 ## Storage and API
 
@@ -164,7 +164,7 @@ Authoring requests are capped at 256 KiB; the image upload endpoint accepts up t
 
 ## Extend result decoding
 
-Implement `conet.appbuilder.ResultDecoder` in a separate Scala/JVM plugin with a unique `id` and `decode(bytes): JsonNode`. Register its fully qualified class in `META-INF/services/conet.appbuilder.ResultDecoder`, place its JAR and dependencies on the CONET runtime classpath, and restart the service. Set `result.decoder` to the plugin ID. Built-in and external decoders use the same ServiceLoader contract; no central registry changes are required. Contract tests should cover malformed payloads, bounded output and the JSON document consumed by configured views.
+Implement `conet.appbuilder.ResultDecoder` in a separate Scala/JVM plugin with a unique `id` and `decode(bytes): JsonNode`. Register its fully qualified class in `META-INF/services/conet.appbuilder.ResultDecoder`, place its JAR and dependencies on the CoNet runtime classpath, and restart the service. Set `result.decoder` to the plugin ID. Built-in and external decoders use the same ServiceLoader contract; no central registry changes are required. Contract tests should cover malformed payloads, bounded output and the JSON document consumed by configured views.
 
 Custom browser result components can use `ConetAppBuilder.registerView(type, renderer)` in an embedding page. The hosted editor currently validates the four built-in view types. Dataset generation and domain algorithms remain independent of the application builder.
 
@@ -186,15 +186,15 @@ The restart command updates only the portal and application HTTP services. It pr
 
 See [Publish and share analysis products](products.md) for result descriptions, multi-party attribution and permissions, independent result pages, storage, expiration and revocation.
 
-[Workspace and shared hosting](workspaces.md)
+[Shared hosting](shared-hosting.md)
 
 ## Application delivery and file inputs
 
-Design the workflow first, then its form, variable bindings and result views. Deliver the application as an importable/exportable [application package](application-packages.md). [File inputs](file-inputs.md) bind bounded browser uploads to run-scoped DACP Items. See `examples/uploaded-csv/` for CSV preview, column statistics and downloads. CONET connects eight Node members: seven scientific data centers and one shared hosting center, coordinated by a separate Union.
+Design the workflow first, then its form, variable bindings and result views. Deliver the application as an importable/exportable [application package](application-packages.md). [File inputs](file-inputs.md) bind bounded browser uploads to run-scoped DACP Items. See `examples/uploaded-csv/` for CSV preview, column statistics and downloads. CoNet connects eight Node members: seven scientific data centers and one shared hosting center, coordinated by a separate Union.
 
 ## Application themes
 
-Use **重新自动生成** inside the preview and choose a theme from the five miniature page previews in its settings step, or set `presentation.theme` in YAML. Values are `coast`, `forest`, `indigo`, `amber` and `rose`; the default is `coast`. Themes coordinate page backgrounds, headings, marks, buttons and download links, and travel with application packages. Check-dam, observatory and emergency examples use forest, indigo and amber respectively. All published applications use `/apps/<id>/`; custom case pages and separate case HTTP listeners are not served.
+Use **重新自动生成** inside the preview and choose a theme from the five miniature page previews in its settings step, or set `presentation.theme` in YAML. Choose from five teal and green themes: Data Teal (`coast`, the default), Woodland Green (`forest`), Night Sky Teal (`indigo`), Deep Sea Teal (`amber`) and Lake Teal (`rose`). Themes coordinate page backgrounds, headings, marks, buttons and download links, and travel with application packages. Check-dam, observatory and emergency examples use Woodland Green, Night Sky Teal and Deep Sea Teal respectively. Custom page colors render in teal tones in both the preview and published app. Uploaded background images retain their original colors. All published applications use `/apps/<id>/`; custom case pages and separate case HTTP listeners are not served.
 
 ## Published page presentation
 
@@ -232,11 +232,11 @@ appbuilder:
     min_free_bytes: 1073741824
 ```
 
-These defaults allow two active analyses across all applications and sixteen waiting analyses. Each application still runs at most one analysis at a time; its own `limits.max_queued` bounds running plus waiting jobs for that application. The global queue skips applications already running so another application can use an available slot. A zero global queue permits only immediately runnable jobs. Admission is synchronized across concurrent submissions in this CONET web process.
+These defaults allow two active analyses across all applications and sixteen waiting analyses. Each application still runs at most one analysis at a time; its own `limits.max_queued` bounds running plus waiting jobs for that application. The global queue skips applications already running so another application can use an available slot. A zero global queue permits only immediately runnable jobs. Admission is synchronized across concurrent submissions in this CoNet web process.
 
 A full queue returns HTTP 429 without creating an analysis record. Insufficient disk space, or an inability to check it, returns HTTP 507. The server checks usable space on the analysis storage filesystem before admission, before starting queued work, and before writing results. A queued analysis that fails the start-time check is recorded as failed without submitting a backend Job. Cancelling queued work releases its queue slot immediately; failure and cancellation release execution slots after cleanup. Service shutdown rejects new work and cancels active analyses. Closing the browser does not cancel an accepted analysis. Change these deployment settings by restarting the web service after current analyses finish.
 
-The disk threshold is a headroom check, not a reservation or per-job quota. Other writes can still consume space. These limits cover App Builder submissions in one web process, not direct DACP/Union submissions, multiple CONET processes, file uploads, or storage retained by completed products. Set execution-node CPU/memory/container and concurrency limits separately; an analysis slot does not reserve a fixed amount of node resources. Per-application `max_result_bytes` limits returned results, not total working memory.
+The disk threshold is a headroom check, not a reservation or per-job quota. Other writes can still consume space. These limits cover App Builder submissions in one web process, not direct DACP/Union submissions, multiple CoNet processes, file uploads, or storage retained by completed products. Set execution-node CPU/memory/container and concurrency limits separately; an analysis slot does not reserve a fixed amount of node resources. Per-application `max_result_bytes` limits returned results, not total working memory.
 
 ## Generate, preview and publish an application page
 
@@ -323,6 +323,13 @@ Union execution failures are shown in the progress area and saved in analysis hi
 
 ### Analysis records
 
-The published App page contains the input form and the current run's progress and results. Its **Analysis records** link opens `/analyses/?app=<app-id>`. `/analyses/` lists runs with application and execution-state filters; `/analyses/<app-id>/<run-id>` displays a single saved run using the shared CONET layout. Workspace and robot record links use the same detail page.
+The published App page contains the input form and the current run's progress and results. Its **Analysis records** link opens `/analyses/?app=<app-id>`. `/analyses/` groups runs by application and filters by application, execution state, and publication status; `/analyses/<app-id>/<run-id>` displays a single saved run using the shared CoNet layout. Robot record links use the same detail page.
+
+Open **Execution topology** from an active run or its analysis record. The diagram shows Union, the operator repository and each participating execution node. Node cards show the configured location and change state as a subjob is received, its environment is prepared and its steps run. Blue dashed arrows show Union dispatch, purple dotted arrows show assigned operator distribution paths, and bright blue arrows show cross-node data and results returned to Union. Select a node or arrow label for step, timestamp and port details. A moving marker follows a link when successive samples show new payload bytes. Completed runs show final totals, and retries use the current attempt's counters. Operator paths display assigned versions and node-level preparation. Individual download bytes and cache hits are currently unreported. The status above the diagram highlights the current activity. The timeline tracks queueing, script parsing, input binding, the request for a physical plan, resource checks, subjob dispatch, node preparation, execution and saving results. The planning stage covers the request until Union acknowledges the Job. It includes the request round trip. Short activities may finish between status refreshes. A completed timeline still shows their order, with durations where timestamps were recorded.
+
+During an active run, the execution view opens the saved Job YAML and reveals the physical plan DAG in place when Union returns a Job ID. Each stage opens in front of the previous windows. The two most recent windows remain layered behind it with their title bars visible. Select a rear title bar during replay to switch to that stage. The live status continues to update. The physical plan window shows reported scheduler figures such as evaluated candidates and estimated cross-node bytes. Separate counters compare acknowledged and ready nodes with the number expected for this attempt. The entire node card changes color as a node prepares, becomes ready, runs, completes or fails. Its acknowledgement and readiness badges stay visible alongside the reported running step. The preparation window lists reported execution units and runtimes. Windows slide and fade as they open, settle into the stack and close. Use **Play execution** (播放过程) on a finished run to revisit the script, available physical plan, node dispatch and readiness, recorded transfers, and outcome. The replay controls pause, step backward or forward, and return to the record. Replay uses the stored run record. Link animations illustrate the recorded byte counters, and each scene has its own playback duration.
+
+The panel reads `GET /apps/<app-id>/api/jobs/<run-id>/progress` while it is open. Closing it stops visual updates. The backend continues running the Job.
+
 
 Record pages show the saved application and inputs, timestamps, failure diagnostics, the Job DAG with substituted variables, processing descriptions, execution nodes, result previews and downloads, input retention/rerun actions, and dataset publication information. Result views use the saved run definition; application themes, backgrounds and generated page layouts are not applied. Offline applications retain readable run records. Refresh is manual on history pages; the App page continues to show live progress for its current submission.

@@ -41,7 +41,7 @@ final class ApplicationPageGenerator(settings:Settings,applications:Applications
    val history=n.path("messages")
    require(history.isArray&&history.size<=24,"最多支持 12 轮页面调整")
    history.elements.asScala.foreach(m=>require(Set("user","assistant")(m.path("role").asText)&&m.path("content").isTextual&&m.path("content").asText.length<=8000,"页面调整消息无效"))
-   val instructions="""你是 CONET 中文应用界面设计师。根据应用内容、完整 Job、输入变量的业务含义和结果类型，自主设计面向最终使用者的页面，目标是清晰、美观、有内容层次，而不是选择现成模板。
+   val instructions="""你是 CoNet 中文应用界面设计师。根据应用内容、完整 Job、输入变量的业务含义和结果类型，自主设计面向最终使用者的页面，目标是清晰、美观、有内容层次，而不是选择现成模板。
 只返回 JSON {"message":"中文设计说明","page":{...}}。初次及重新智能生成必须给出完整自由页面。用户仅提问、无需修改时返回 {"message":"中文回答","page":null}。调整时提供完整的新页面，而不是补丁。
 page 必填 accent（#六位十六进制颜色）、heading（80字内）、intro（400字内）、composition。可选 max_width（640–1800）、palette（background/surface/text/muted/border/accent，每项六位颜色）、input_labels（真实输入路径到显示名称，80字内）、input_hints（真实输入路径到帮助，240字内）、input_order（全部顶层输入name的排列）。不要输出 layout、hero、surface、density 模板字段，也不要沿用自动生成的页面设置。
 composition 是任意嵌套的区域树。你自行决定区域数量、位置、宽度比例、分组、顺序、留白和配色，不要求两列，也不要求固定的顶部介绍加左右栏。根据内容选择设计，例如地图为主的分析台、编辑式科学报告、紧凑的文件处理台或分层的观测工作台，但不要机械套用这些例子。

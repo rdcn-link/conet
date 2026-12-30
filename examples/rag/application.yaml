@@ -1,0 +1,51 @@
+version: 1
+id: rag
+title: RAG 文档问答
+description: 在演示文档中检索证据，生成带出处的摘录答案，并查看引用原文。
+job: job.yaml
+synthetic: true
+inputs:
+  - name: question
+    label: 想了解的问题
+    widget: text
+    default: 解析、分块和建索引时，RAG 可能怎样丢失信息？
+    max_length: 500
+    required: true
+variables:
+  CORPUS_URI: {value: "context:/RAG_CORPUS_DATASET/corpus.jsonl"}
+  QUESTION: {input: question}
+  CHUNK_SIZE: {value: 240}
+  OVERLAP: {value: 40}
+  TOP_K: {value: 3}
+result:
+  decoder: json
+  artifacts:
+    - {id: citations, label: 下载引用原文 JSON, file: citations.json, format: json, path: /citations}
+  summary:
+    引用数: {path: /citations, operation: count}
+  views:
+    - {type: text, title: 答案, path: /answer}
+    - type: table
+      title: 引用原文
+      path: /citations
+      columns: [citation, source, chunk, text]
+      column_labels: {citation: 编号, source: 文档, chunk: 片段, text: 原文}
+presentation:
+  theme: coast
+  cover: /assets/app-cover.svg
+  tags: [RAG, 文档检索, 引用溯源]
+  notice: 本演示从预置语料摘录原文。引用编号对应下方证据表。
+  step_labels:
+    read: 读取语料
+    parse: 解析文档
+    clean: 清洗与结构化
+    chunk: 划分重叠片段
+    index: 建立关键词索引
+    retrieve: 检索与重排
+    context: 组装引用上下文
+    generate: 生成摘录答案
+    cite: 核对并附上出处
+    receive: 返回结果
+limits:
+  max_queued: 4
+  max_result_bytes: 1048576

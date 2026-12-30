@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-使用 Linux、Java 17、sbt 1.10.7、Python 3.12、OpenSSL、Docker 和已构建的 DACP 分发目录。建议至少预留 10 GB 磁盘和约 8 GB 可用内存；模型训练与镜像构建还需要额外临时空间。`bin/conet` 使用 `sudo -n` 启动 Docker 和节点进程，需要配置合适的本机管理权限。工作空间和共享存储配置见[工作空间](workspaces_zh.md)。
+使用 Linux、Java 17、sbt 1.10.7、Python 3.12、OpenSSL、Docker 和已构建的 DACP 分发目录。建议至少预留 10 GB 磁盘和约 8 GB 可用内存；模型训练与镜像构建还需要额外临时空间。`bin/conet` 使用 `sudo -n` 启动 Docker 和节点进程，需要配置合适的本机管理权限。共享存储配置见[共享托管](shared-hosting_zh.md)。
 
 `DACP_HOME` 指向包含以下已暂存程序的 DACP 项目目录：
 
@@ -15,7 +15,7 @@ dacp-union-server/target/universal/stage/bin/dacp-union-server
 dacp-union-server/target/universal/stage/bin/union-admin
 ```
 
-构建与节点相同修订版本的 DACP Scala 客户端，并将它及 XStream 依赖发布到本地 Maven/Ivy 仓库。CONET 依赖 `io.github.rdcn-link:dacp-client-scala_2.13:0.1.0` 和 `xstream-execution-api_2.13:0.1.0-SNAPSHOT`。Python 用于科学数据准备、科学测试及仓库发布工具。节点执行从配置的算子仓库下载已注册并固定内容摘要的运行环境归档。
+构建与节点相同修订版本的 DACP Scala 客户端，并将它及 XStream 依赖发布到本地 Maven/Ivy 仓库。CoNet 依赖 `io.github.rdcn-link:dacp-client-scala_2.13:0.1.0` 和 `cn.conodata:xstream-execution-api_2.13:0.1.0-SNAPSHOT`。Python 用于科学数据准备、科学测试及仓库发布工具。节点执行从配置的算子仓库下载已注册并固定内容摘要的运行环境归档。
 
 ```bash
 export DACP_HOME=/path/to/dacp-codex
@@ -27,7 +27,7 @@ python3.12 -m venv .venv
 
 ## 生成两个 GB 级数据集
 
-在 CONET 项目根目录运行。生成器会拒绝已存在的输出目录；应保留已有数据或选择新目录，不要覆盖。
+在 CoNet 项目根目录运行。生成器会拒绝已存在的输出目录；应保留已有数据或选择新目录，不要覆盖。
 
 ```bash
 mkdir -p .state/cases/check-dams .state/cases/observatory .state/cases/emergency
@@ -103,12 +103,12 @@ bin/conet down
   --token-file /secure/submitter.token
 ```
 
-非本机访问必须使用 HTTPS。管理员权限用于注册两个不可变的科学执行环境，提交者 Token 用于上传十一个仅源码算子。仓库使用已有 Python/Arrow 2.0 构建工具将源码编译为算子包。检测模型是不可变的运行环境资源，不放进源码包。运行环境归档可能包含训练权重，但不得放进 Git。脚本**不会**审批或指定可信度；构建成功后仍须管理员审核。CONET 节点执行仓库中审核公开的算子。启动网络前，应发布并审核通过全部十一个案例算子。源码清单须声明角色、实现类型、输出 View 及完整参数说明；仓库构建时校验结构推导和预览回调。在 `conet.yaml` 中配置 `operator_repositories`，各成员节点与共享托管节点使用同一仓库列表。源码提交凭据仅保存在发布机器上，不发送到浏览器。
+非本机访问必须使用 HTTPS。管理员权限用于注册两个不可变的科学执行环境，提交者 Token 用于上传十一个仅源码算子。仓库使用已有 Python/Arrow 2.0 构建工具将源码编译为算子包。检测模型是不可变的运行环境资源，不放进源码包。运行环境归档可能包含训练权重，但不得放进 Git。脚本**不会**审批或指定可信度；构建成功后仍须管理员审核。CoNet 节点执行仓库中审核公开的算子。启动网络前，应发布并审核通过全部十一个案例算子。源码清单须声明角色、实现类型、输出 View 及完整参数说明；仓库构建时校验结构推导和预览回调。在 `conet.yaml` 中配置 `operator_repositories`，各成员节点与共享托管节点使用同一仓库列表。源码提交凭据仅保存在发布机器上，不发送到浏览器。
 
 灾情案例生成约 1.004 GB 输入，复用淤地坝的地理处理运行环境，无需训练新模型。浏览器地图配置见[案例地图](maps_zh.md)。
 
 运行网络包含八个 Node 成员：原有七个科学数据中心及一个共享托管中心。Union 负责协调，不计入 Node 数量。共享中心还承载临时应用输入，见[文件输入](file-inputs_zh.md)。
 
-## CONet 网络重启
+## CoNet 网络重启
 
-应一并保留网络和共享节点的状态。重启时，CONet 会在可用的情况下沿用原有 Flight 和看板端口，并在共享节点启动期间保留它已配置的成员身份。Union 因此可以在正常重启后保留此前发布的数据集标识。若后端端口被占用，请重新核对发布目录，并使用实际端口重新生成代理配置。
+应一并保留网络和共享节点的状态。重启时，CoNet 会在可用的情况下沿用原有 Flight 和看板端口，并在共享节点启动期间保留它已配置的成员身份。Union 因此可以在正常重启后保留此前发布的数据集标识。若后端端口被占用，请重新核对发布目录，并使用实际端口重新生成代理配置。

@@ -4,6 +4,8 @@ Uses the server's configured model and local Docker environment. Never approves 
 product or invents source licenses. Keeps the resulting audit record.
 """
 import argparse
+from http.cookiejar import CookieJar
+from pathlib import Path
 import json
 import time
 import urllib.error
@@ -13,18 +15,21 @@ import urllib.request
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://127.0.0.1:8870')
+    parser.add_argument('--admin-token-file', type=Path, default=Path('.state/admin-token'))
     parser.add_argument('--replay', help='Replay this candidate without a model call')
     parser.add_argument('--timeout', type=int, default=600)
     args = parser.parse_args()
     base = args.url.rstrip('/')
+    session = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
 
     def api(path, body=None):
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(base + path, data=data,
                                          headers={'Content-Type': 'application/json'})
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with session.open(request, timeout=30) as response:
             return json.load(response)
 
+    assert api('/api/admin/session', {'token': args.admin_token_file.read_text().strip()})['authenticated']
     before = {r['id'] for r in api('/api/product-robot')['records']}
     if args.replay:
         candidate = api('/api/product-robot/' + args.replay + '/replay', {})['id']

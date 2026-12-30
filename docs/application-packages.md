@@ -1,6 +1,6 @@
 # Application packages
 
-A CONET application package (`*.conetapp`) is the portable delivery unit for an application. It contains its input form, variable bindings, result presentation and fixed XStream Job. Import it into App Builder, review its dependencies, then choose **Load and publish**. Loading registers the application and immediately provides `/apps/<id>/`; users submit analysis from that address. Import alone creates an editable draft and does not execute a Job or publish an application.
+A CoNet application package (`*.conetapp`) is the portable delivery unit for an application. It contains its input form, variable bindings, result presentation and fixed XStream Job. Import it into App Builder, review its dependencies, then choose **Load and publish**. Loading registers the application and immediately provides `/apps/<id>/`; users submit analysis from that address. Import alone creates an editable draft and does not execute a Job or publish an application.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
   W --> R[Submit analysis]
 ```
 
-The `.conetapp` extension identifies CONET applications. The file uses standard ZIP format and can be inspected with ZIP tools. HTTP exports retain `Content-Type: application/zip`.
+The `.conetapp` extension identifies CoNet applications. The file uses standard ZIP format and can be inspected with ZIP tools. HTTP exports retain `Content-Type: application/zip`.
 
 ## Contents
 
@@ -25,7 +25,7 @@ application.conetapp
 └── background.png or background.jpg  (optional)
 ```
 
-The manifest uses `format: conet-application` and `version: 1`. CONET exports the referenced operator versions and optional `data_scope` as dependency information. The Job reference inside `application.yaml` is `job.yaml`. Custom uploaded PNG/JPEG covers are embedded and restored during import. Standard `/assets/` covers and HTTPS covers retain their URL references. A package does not bundle datasets, uploaded inputs, run history, results, operator binaries, runtimes, service credentials or model API settings.
+The manifest uses `format: conet-application` and `version: 1`. CoNet exports the referenced operator versions and optional `data_scope` as dependency information. The Job reference inside `application.yaml` is `job.yaml`. Custom uploaded PNG/JPEG covers are embedded and restored during import. Standard `/assets/` covers and HTTPS covers retain their URL references. A package does not bundle datasets, uploaded inputs, run history, results, operator binaries, runtimes, service credentials or model API settings.
 
 The destination must provide referenced operators and the required execution environments. Dataset/manifest bindings require a locally configured `data.scope`, and explicit remote URIs must be reachable. An upload-only application can omit `data.scope`. File uploads require the shared hosted node. Loading validates the configured data context and application definition; actual operator availability and data permissions are checked by the execution service when analysis runs.
 

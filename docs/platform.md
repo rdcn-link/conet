@@ -46,9 +46,9 @@ The topology uses Union's `/api/topology`: receiver-observed task payloads over 
 
 ## Security and storage
 
-The browser has no service credentials. A backend runner account accesses the Union; accepted Union membership permits the configured node operations. Private keys and Tokens remain under ignored `.state/`. CONET is a single-user system with shared applications, runs and products. Node service credentials remain administrator-managed; see [workspaces](workspaces.md). For public deployment, apply your normal reverse-proxy/access boundary and operational hardening.
+The browser has no service credentials. A backend runner account accesses the Union; accepted Union membership permits the configured node operations. Private keys and Tokens remain under ignored `.state/`. CoNet is a single-user system with shared applications, runs and products. Node service credentials remain administrator-managed; see [shared hosting](shared-hosting.md). For public deployment, apply your normal reverse-proxy/access boundary and operational hardening.
 
-![CONET operations screen](images/screen.png)
+![CoNet operations screen](images/screen.png)
 
 ## Globe screen and identity
 
@@ -56,9 +56,9 @@ The screen uses an Asia-centered draggable globe, translucent side panels, membe
 
 Each center's optional `location` in `conet.yaml` has `longitude`, `latitude` and `label`. The bundled Lanzhou/Beijing/Kunming coordinates are **illustrative**: all seven demo services run on one machine. The globe texture comes from [three.js example assets](https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg); the accompanying license is `web/assets/threejs-LICENSE.txt`. It is bundled locally, and the globe does not need an external map API. Node locations and source-data footprints are different concepts.
 
-CONET's SVG identity is `web/assets/conet-mark.svg`: four teal nodes joined into a continuous network on a pale teal rounded square express connected participants and collaborative analysis. The portal, screen, published applications and browser icons share this asset.
+CoNet's SVG identity is `web/assets/conet-mark.svg`: four teal nodes joined into a continuous network on a pale teal rounded square express connected participants and collaborative analysis. The portal, screen, published applications and browser icons share this asset.
 
-Catalog entries display a thumbnail for each dataset or published product. Bundled scientific thumbnails visualize representative samples of the synthetic case data. Document, table and general product thumbnails indicate the data type. The catalog uses a generic thumbnail for entries without a matching preset.
+Catalog rows display a thumbnail for each dataset or published product. Bundled scientific thumbnails visualize representative samples of the synthetic case data. Document, table and general product thumbnails indicate the data type. The catalog uses a generic thumbnail for entries without a matching preset.
 
 Run `python scripts/generate-catalog-thumbnails.py` after generating the three bundled case datasets to regenerate the PNGs in `web/assets/catalog-thumbnails/`. The generator uses NumPy, Matplotlib, Rasterio and Astropy and reads the case data under `.state/cases/` by default. Use `--observatory-match /path/to/matches.csv` to base the astronomy product thumbnail on a synthetic color–color result.
 

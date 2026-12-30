@@ -9,7 +9,7 @@ function mount(body,page){
   if(!n||depth>6||++count>80)throw Error('页面结构无效');
   const node=document.createElement(n.type==='text'?'p':n.type==='image'?'figure':'div');node.className='composition-node composition-'+n.type;
   for(const key of ['gap','padding','radius'])if(Number.isInteger(n[key]))node.style.setProperty(key==='radius'?'border-radius':key,n[key]+'px');
-  for(const key of ['background','color'])if(/^#[0-9a-f]{6}$/i.test(n[key]||''))node.style[key]=n[key];
+  for(const key of ['background','color'])node.style[key]=ConetPresentation.themeColor(n[key]);
   if(n.align)node.style.textAlign=n.align;
   if(n.span)node.style.gridColumn='span '+n.span;
   if(n.type==='grid')node.style.gridTemplateColumns=`repeat(${n.columns||12},minmax(0,1fr))`;
@@ -36,8 +36,8 @@ function mount(body,page){
  const notice=main.querySelector('#notice');main.replaceChildren(...(notice?[notice]:[]),root);
  body.dataset.pageLayout='free';main.style.maxWidth=(page.max_width||1368)+'px';
  const properties={background:'--app-bg',surface:'--page-surface',text:'--page-text',muted:'--page-muted',border:'--app-border',accent:'--app-accent'};
- for(const [key,value]of Object.entries(page.palette||{}))if(properties[key])body.style.setProperty(properties[key],value);
- if(page.palette?.text)body.style.setProperty('--app-deep',page.palette.text);
+ for(const [key,value]of Object.entries(page.palette||{}))if(properties[key])body.style.setProperty(properties[key],ConetPresentation.themeColor(value));
+ if(page.palette?.text)body.style.setProperty('--app-deep',ConetPresentation.themeColor(page.palette.text));
  body.style.setProperty('--app-soft','color-mix(in srgb,var(--app-accent) 10%,var(--app-bg))');
 }
 window.ConetPageComposition={mount};

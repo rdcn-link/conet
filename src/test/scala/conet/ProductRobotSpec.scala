@@ -21,6 +21,16 @@ class ProductRobotSpec extends AnyFunSuite {
   def published(id:String):Option[JsonNode]=existing
  }
  private def idle(r:ProductRobot):Unit={val until=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(4);while(r.status.path("busy").asBoolean&&System.nanoTime()<until)Thread.sleep(10);assert(!r.status.path("busy").asBoolean)}
+ test("recalculates a saved 30-minute schedule when the interval becomes two hours"){
+  val dir=Files.createTempDirectory("robot-interval")
+  Support.write(dir.resolve("schedule.json"),Support.obj.put("enabled",false)
+   .put("last_run_at","2026-11-18T00:00:00Z").put("next_run_at","2026-11-18T00:30:00Z"))
+  val robot=new ProductRobot(dir,Support.obj.put("interval_seconds",7200),new Runtime)
+  try{
+   assert(robot.status.path("next_run_at").asText=="2026-11-18T02:00:00Z")
+   assert(robot.status.path("interval_seconds").asLong==7200)
+  }finally robot.close()
+ }
  test("autonomous workflow executes, requires quality and human rights approval, and replays without planning"){
   val rt=new Runtime;val r=new ProductRobot(Files.createTempDirectory("robot-test"),Support.obj.put("enabled",false),rt)
   try{r.trigger();idle(r);assert(rt.submits==1);r.tick();val n=r.list.get(0);assert(n.path("state").asText=="pending_review");assert(rt.publishes==0);assert(r.owns(n.path("app_id").asText,"run-1"))
@@ -74,7 +84,7 @@ class ProductRobotSpec extends AnyFunSuite {
   val history=Vector(children.get(0),children.get(1),root);val snapshot=RobotWorkflow.executionSnapshot(root,history)
   assert(snapshot.path("record_id").asText=="root");assert(snapshot.path("steps").size==1);assert(snapshot.path("steps").get(0).path("id").asText=="profile")
   val run=Support.obj.put("id","run").put("app_id","app");run.set[JsonNode]("step_operators",Support.obj.put("profile","profile@1.0"));conet.appbuilder.Usage.observe(run,snapshot)
-  assert(run.path("usage").path("operator_events").size==1);assert(run.path("usage").path("node_events").elements.next.path("node").asText=="CONET 本地 XStream")
+  assert(run.path("usage").path("operator_events").size==1);assert(run.path("usage").path("node_events").elements.next.path("node").asText=="CoNet 本地 XStream")
  }
 
 }

@@ -15,7 +15,9 @@ async def main():
   product_styles=await styles()
   await page.screenshot(path='/tmp/conet-unified-product.png',full_page=True)
   await page.set_viewport_size({'width':390,'height':900});assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-  await page.goto(base+'/workspace/');await page.get_by_role('button',name='我发起的数据分析',exact=True).click();await page.wait_for_selector('#my-results a');link=page.locator('#my-results a[href="'+target+'"]').first;assert await link.count()==1;await link.click();await page.wait_for_selector('#detail tbody tr');await page.wait_for_selector('#facts > div')
+  await page.goto(base+'/products/')
+  link=page.locator('.product-card a[href="'+target+'"]').first;await link.wait_for();await link.click()
+  await page.wait_for_selector('#detail tbody tr');await page.wait_for_selector('#facts > div')
   original=next(d for d in catalog['datasets'] if not d['product']);await page.goto(base+'/catalog/?dataset='+original['id']);await page.wait_for_selector('#detail tbody tr');assert await page.locator('#facts').count()==0
   await page.set_viewport_size({'width':1440,'height':1000});assert await styles()==product_styles
   assert (await page.locator('h1').inner_text()).startswith('数据目录')

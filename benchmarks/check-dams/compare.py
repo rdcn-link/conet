@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the live CONET check-dam app with download-first local XStream."""
+"""Compare the live CoNet check-dam app with download-first local XStream."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -204,10 +204,10 @@ class Benchmark:
         deadline=time.monotonic()+self.args.timeout
         try:
             while job['state'] in ['queued','running']:
-                if time.monotonic()>deadline:raise TimeoutError('CONET analysis timeout')
+                if time.monotonic()>deadline:raise TimeoutError('CoNet analysis timeout')
                 time.sleep(.2);job=self.api('/apps/check-dams/api/jobs/'+run)
             completed=time.perf_counter()
-            if job['state']!='succeeded':raise RuntimeError('CONET analysis failed: '+job.get('error','unknown'))
+            if job['state']!='succeeded':raise RuntimeError('CoNet analysis failed: '+job.get('error','unknown'))
             raw=self.api(job['artifacts']['map']);summary,result=parse_result(raw)
             finished=time.perf_counter()
             (self.out/(label+'-conet.svg')).write_bytes(raw);write_json(self.out/(label+'-conet-result.json'),result)
@@ -243,7 +243,7 @@ class Benchmark:
         if any(j['state'] in ['queued','running'] for j in jobs):raise RuntimeError('Wait for existing app analyses to finish')
         report=dict(timestamp=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),
             config=dict(download_protocol='FTP (unencrypted)',disk_sink='write-and-close; no fsync',repeats=self.args.repeats,warmups=self.args.warmups,seed=20261108,download_workers=3,timeout=self.args.timeout),
-            host=dict(platform=platform.platform(),logical_cpus=os.cpu_count(),network=self.remote_config['network'] if self.remote_config else 'Existing CONET loopback nodes; shared physical host; no bandwidth shaping'),
+            host=dict(platform=platform.platform(),logical_cpus=os.cpu_count(),network=self.remote_config['network'] if self.remote_config else 'Existing CoNet loopback nodes; shared physical host; no bandwidth shaping'),
             sources={k:{kk:vv for kk,vv in s.items() if kk!='uri'} for k,s in self.sources.items()},
             inputs=self.inputs,source_sha256=self.source_hashes,operator_sha256=self.operator_fingerprints,job_yaml=self.job,
             engine_jar_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in self.lib.glob('*xstream*.jar')},samples=[])
@@ -272,7 +272,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--url',default='http://127.0.0.1:8870')
     p.add_argument('--dacp-home',type=Path,default=Path('/home/cnic/dacp-codex'))
     p.add_argument('--output',type=Path,required=True);p.add_argument('--repeats',type=int,default=3);p.add_argument('--warmups',type=int,default=1)
-    p.add_argument('--remote-config',type=Path,help='Existing remote FTP endpoints and CONET node mapping; no local fixture servers')
+    p.add_argument('--remote-config',type=Path,help='Existing remote FTP endpoints and CoNet node mapping; no local fixture servers')
     p.add_argument('--vsftpd',type=Path,default=Path.home()/'.local/share/dacp-transfer-tools/extracted/usr/sbin/vsftpd')
     p.add_argument('--timeout',type=int,default=600);a=p.parse_args()
     if a.repeats<1 or a.warmups<0 or a.timeout<1:p.error('Invalid repeats/warmups/timeout')

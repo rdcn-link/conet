@@ -12,17 +12,23 @@ import scala.jdk.CollectionConverters._
 import scala.util.control.NonFatal
 
 final class Web(settings:Settings) extends AutoCloseable {
+ private val admin=new AdminLogin(settings)
  private val uploads=new RunUploads(settings)
  private val cases=settings.cases.map(c=>c.path("id").asText->new CaseService(settings,c.path("id").asText,uploads)).toMap
- private val applications=new Applications(settings,cases,uploads)
  private val catalog=new CatalogGateway(settings)
+ private val appRobotConfig=settings.config.path("appbuilder").path("app_robot")
+ private val appDeveloper=new ApplicationDeveloper(settings,catalog,appRobotConfig)
+ private val applications=new Applications(settings,cases,uploads,appDeveloper.checkSources)
+ private val appRobot=new ApplicationRobot(settings.state.resolve("app-robot"),appRobotConfig,
+  appDeveloper.generate,appDeveloper.smoke,applications.publishRobotDraft,applications.document,()=>applications.list)
  private val packages=new ApplicationPackages(applications)
  private val pageGenerator=new ApplicationPageGenerator(settings,applications)
  private val storage=new HostedStorage(settings)
  private val products=new Products(settings)
  private val planner=new ProductPlanner(settings,catalog)
  private val robotWorkflows=new RobotWorkflows(settings,catalog)
- private def application(id:String)=robotWorkflows.get(id).orElse(applications.get(id)).getOrElse(throw new IllegalArgumentException("应用不存在"))
+ private def applicationService(id:String)=robotWorkflows.get(id).orElse(applications.get(id))
+ private def application(id:String)=applicationService(id).getOrElse(throw new IllegalArgumentException("应用不存在"))
  private val robot=new ProductRobot(settings.state.resolve("product-robot"),settings.config.path("appbuilder").path("product_robot"),new ProductRobotRuntime {
   def context():JsonNode=planner.context()
   def propose(context:JsonNode):JsonNode=planner.propose(context)
@@ -32,7 +38,7 @@ final class Web(settings:Settings) extends AutoCloseable {
   def review(app:String,id:String):JsonNode=products.defaults(application(app),id)
   def published(candidate:String):Option[JsonNode]=products.list.elements.asScala.find(_.path("automation").path("candidate_id").asText==candidate).map{m=>storage.publishProduct(m.path("product_id").asText,products);Support.obj.put("id",m.path("product_id").asText).put("dataset_uri",m.path("dataset_uri").asText).put("preview_url","/products/"+m.path("product_id").asText+"/")}
   def publish(app:String,id:String,request:JsonNode,automation:JsonNode):JsonNode={
-   val body=Support.copy(request).put("publisher_name","CONET");val service=application(app)
+   val body=Support.copy(request).put("publisher_name","CoNet");val service=application(app)
    storage.captureRun(service,id);val node=HostedNode.status(settings);require(node.path("running").asBoolean,"共享 DACP 节点未运行，无法发布数据集")
    val publication=products.publish(service,id,body,node.path("url").asText,Some(automation))
    try storage.publishProduct(publication.path("id").asText,products)catch{case NonFatal(e)=>products.revoke(publication.path("id").asText);throw e};publication
@@ -57,6 +63,20 @@ final class Web(settings:Settings) extends AutoCloseable {
   val bytes=try x.getRequestBody.readNBytes(maxBytes+1)finally x.getRequestBody.close();require(bytes.nonEmpty&&bytes.length<=maxBytes,"请求大小无效")
   xstream.util.Json.mapper.readTree(bytes)
  }
+ private def redirect(x:HttpExchange,location:String):Unit={
+  x.getResponseHeaders.set("Location",location)
+  x.getResponseHeaders.set("Cache-Control","no-store")
+  x.sendResponseHeaders(302,-1)
+  x.close()
+ }
+ private def adminPage(x:HttpExchange):Boolean={
+  if(admin.authenticated(x))true
+  else{
+   val path=java.net.URLEncoder.encode(x.getRequestURI.getPath,java.nio.charset.StandardCharsets.UTF_8)
+   redirect(x,"/admin/?next="+path)
+   false
+  }
+ }
  private def uploadInput(x:HttpExchange,service:conet.appbuilder.ApplicationService,path:String):Boolean={
   if(!path.startsWith("/api/uploads/"))return false
   if(x.getRequestMethod!="POST"){json(x,405,Support.obj.put("error","请使用 POST 上传"));return true}
@@ -72,6 +92,8 @@ final class Web(settings:Settings) extends AutoCloseable {
   if(!applications.visible(service.id) && (path=="/"||path=="/api/config"||path=="/api/jobs"&&x.getRequestMethod=="POST"||path=="/api/preview"||path.startsWith("/api/uploads/"))){json(x,410,Support.obj.put("error","应用已下线或删除"));return}
   if(uploadInput(x,service,path))return
   val publication="^/api/jobs/([a-zA-Z0-9-]{1,100})/publication$".r
+  val progress="^/api/jobs/([a-zA-Z0-9-]{1,100})/progress$".r
+  val script="^/api/jobs/([a-zA-Z0-9-]{1,100})/script$".r
   val plan="^/api/jobs/([a-zA-Z0-9-]{1,100})/plan$".r
   val retained="^/api/jobs/([a-zA-Z0-9-]{1,100})/inputs/retention$".r
   val inputs="^/api/jobs/([a-zA-Z0-9-]{1,100})/inputs$".r
@@ -80,9 +102,39 @@ final class Web(settings:Settings) extends AutoCloseable {
    case inputs(id) if x.getRequestMethod=="GET"=>json(x,200,service.inputStatus(id));return
    case retained(id) if x.getRequestMethod=="POST"=>val body=requestBody(x);require(body.size==1&&body.path("keep").isBoolean,"请提供 keep 布尔值");json(x,200,service.retainInputs(id,body.path("keep").asBoolean));return
    case rerun(id) if x.getRequestMethod=="POST"=>require(!service.allowLocalOperators,"机器人流程请通过产品加工记录重放，以保留审批与来源关系");val body=requestBody(x);require(body.isObject&&body.isEmpty,"重新运行不接受替换历史参数");submitted(x,service.id,applications.whileOnline(service.id){service.rerun(id,submitter(x))});return
+   case progress(id) if x.getRequestMethod=="GET"=>
+    service.progress(id) match{
+     case Some(view)=>
+      val centers=settings.centers.map(c=>c.path("id").asText->c).toMap
+      val members=cached.path("overview").path("members").elements.asScala.map(m=>m.path("identity").asText->m).toMap
+      lazy val sharedAddress=HostedNode.status(settings).path("url").asText
+      view.path("nodes").elements.asScala.foreach { n=>
+       val node=n.asInstanceOf[ObjectNode]
+       members.get(n.path("id").asText).foreach{m=>
+        val centerId=m.path("center_id").asText
+        centers.get(centerId) match{
+         case Some(center)=>
+          node.put("label",center.path("title").asText)
+          if(center.path("location").path("label").isTextual)node.put("location",center.path("location").path("label").asText)
+         case None if centerId=="shared"||sharedAddress.nonEmpty&&m.path("url").asText==sharedAddress=>
+          node.put("label","共享数据中心")
+         case _=>()
+        }
+       }
+      }
+      json(x,200,view)
+     case None=>json(x,404,Support.obj.put("error","未找到分析记录"))
+    }
+    return
+   case script(id) if x.getRequestMethod=="GET"=>
+    service.script(id) match{
+     case Some(yaml)=>json(x,200,Support.obj.put("yaml",yaml))
+     case None=>json(x,404,Support.obj.put("error","未找到任务脚本"))
+    }
+    return
    case plan(id) if x.getRequestMethod=="GET"=>json(x,200,PlanNarrative(service.plan(id),settings,catalog));return
    case publication(id) if x.getRequestMethod=="GET"=>json(x,200,products.defaults(service,id));return
-   case publication(id) if x.getRequestMethod=="POST"=>require(!service.allowLocalOperators&& !robot.owns(service.id,id),"机器人加工成果须在产品加工审批中发布");val body=Support.copy(requestBody(x,262144));body.put("publisher_name","CONET");storage.captureRun(service,id);val node=HostedNode.status(settings);require(node.path("running").asBoolean,"共享 DACP 节点未运行，无法发布数据集");val published=products.publish(service,id,body,node.path("url").asText);val productId=published.path("id").asText;try{storage.publishProduct(productId,products)}catch{case NonFatal(e)=>products.revoke(productId);throw e};json(x,201,published);return
+   case publication(id) if x.getRequestMethod=="POST"=>require(!service.allowLocalOperators&& !robot.owns(service.id,id),"机器人加工成果须在产品加工审批中发布");val body=Support.copy(requestBody(x,262144));body.put("publisher_name","CoNet");storage.captureRun(service,id);val node=HostedNode.status(settings);require(node.path("running").asBoolean,"共享 DACP 节点未运行，无法发布数据集");val published=products.publish(service,id,body,node.path("url").asText);val productId=published.path("id").asText;try{storage.publishProduct(productId,products)}catch{case NonFatal(e)=>products.revoke(productId);throw e};json(x,201,published);return
    case _=>()
   }
   val method=x.getRequestMethod
@@ -101,7 +153,7 @@ final class Web(settings:Settings) extends AutoCloseable {
    else json(x,404,Support.obj.put("error","未找到资源"))
   }else json(x,405,Support.obj.put("error","不支持该方法"))
  }
- private val portalFiles=Map("/products"->"products.html","/products/"->"products.html","/products.js"->"products.js","/products.css"->"products.css","/product-robot"->"product-robot.html","/product-robot/"->"product-robot.html","/product-robot.js"->"product-robot.js","/ratings.js"->"ratings.js","/ratings.css"->"ratings.css","/nodes"->"nodes.html","/nodes/"->"nodes.html","/services"->"services.html","/services/"->"services.html","/assets/background-coast.svg"->"assets/background-coast.svg","/assets/background-forest.svg"->"assets/background-forest.svg","/assets/background-indigo.svg"->"assets/background-indigo.svg","/assets/background-amber.svg"->"assets/background-amber.svg","/assets/background-rose.svg"->"assets/background-rose.svg","/catalog"->"catalog.html","/catalog/"->"catalog.html","/catalog.js"->"catalog.js","/catalog.css"->"catalog.css","/navigation.css"->"navigation.css","/"->"index.html","/screen"->"screen.html","/screen/"->"screen.html","/style.css"->"style.css","/app.js"->"app.js","/screen-panels.js"->"screen-panels.js","/screen.js"->"screen.js","/screen.css"->"screen.css","/job-plan"->"job-plan.html","/job-plan.js"->"job-plan.js","/job-plan.css"->"job-plan.css","/assets/tianditu.js"->"assets/tianditu.js","/assets/earth.jpg"->"assets/earth.jpg","/assets/conet-mark.svg"->"assets/conet-mark.svg","/assets/app-cover.svg"->"assets/app-cover.svg","/assets/check-dams-cover.svg"->"assets/check-dams-cover.svg","/assets/observatory-cover.svg"->"assets/observatory-cover.svg","/assets/emergency-cover.svg"->"assets/emergency-cover.svg")
+ private val portalFiles=Map("/products"->"products.html","/products/"->"products.html","/products.js"->"products.js","/products.css"->"products.css","/product-robot"->"product-robot.html","/product-robot/"->"product-robot.html","/product-robot.js"->"product-robot.js","/ratings.js"->"ratings.js","/ratings.css"->"ratings.css","/nodes"->"nodes.html","/nodes/"->"nodes.html","/services"->"services.html","/services/"->"services.html","/assets/background-coast.svg"->"assets/background-coast.svg","/assets/background-forest.svg"->"assets/background-forest.svg","/assets/background-indigo.svg"->"assets/background-indigo.svg","/assets/background-amber.svg"->"assets/background-amber.svg","/assets/background-rose.svg"->"assets/background-rose.svg","/catalog"->"catalog.html","/catalog/"->"catalog.html","/catalog.js"->"catalog.js","/catalog.css"->"catalog.css","/navigation.css"->"navigation.css","/theme.css"->"theme.css","/"->"index.html","/screen"->"screen.html","/screen/"->"screen.html","/style.css"->"style.css","/app.js"->"app.js","/screen-panels.js"->"screen-panels.js","/screen.js"->"screen.js","/screen.css"->"screen.css","/job-plan"->"job-plan.html","/job-plan.js"->"job-plan.js","/job-plan.css"->"job-plan.css","/assets/tianditu.js"->"assets/tianditu.js","/assets/earth.jpg"->"assets/earth.jpg","/assets/conet-mark.svg"->"assets/conet-mark.svg","/assets/app-cover.svg"->"assets/app-cover.svg","/assets/check-dams-cover.svg"->"assets/check-dams-cover.svg","/assets/observatory-cover.svg"->"assets/observatory-cover.svg","/assets/emergency-cover.svg"->"assets/emergency-cover.svg")
  private def ratingBrowser(x:HttpExchange):String={
   val existing=Option(x.getRequestHeaders.getFirst("Cookie")).toVector.flatMap(_.split(";")).map(_.trim).find(_.startsWith("conet-rating=")).map(_.stripPrefix("conet-rating="))
   existing.filter(_.matches("[A-Za-z0-9-]{36}")).getOrElse{
@@ -111,6 +163,30 @@ final class Web(settings:Settings) extends AutoCloseable {
  }
  private def handlePortal(x:HttpExchange):Unit={
   val path=x.getRequestURI.getPath
+  if(path=="/api/admin/session"){
+   x.getRequestMethod match{
+    case "GET"=>json(x,200,Support.obj.put("authenticated",admin.authenticated(x)))
+    case "POST"=>
+     val body=requestBody(x,2048)
+     require(body.isObject && body.size==1 && body.path("token").isTextual,"请输入管理员 Token")
+     admin.login(x,body.path("token").asText.trim)
+     json(x,200,Support.obj.put("authenticated",true))
+    case _=>json(x,405,Support.obj.put("error","不支持该方法"))
+   }
+   return
+  }
+  if(path=="/api/admin/logout"&&x.getRequestMethod=="POST"){
+   val body=requestBody(x,2048);require(body.isObject && body.isEmpty,"注销请求须为 JSON 空对象")
+   admin.logout(x);json(x,200,Support.obj.put("authenticated",false));return
+  }
+  if(path=="/admin"||path=="/admin/"||path=="/admin.js"||path=="/admin.css"||path=="/admin-session.js"){
+   if(x.getRequestMethod=="GET"){
+    x.getResponseHeaders.set("X-Robots-Tag","noindex")
+    val asset=if(path=="/admin"||path=="/admin/")"admin.html"else path.drop(1)
+    file(x,settings.root.resolve("web").resolve(asset))
+   }else json(x,405,Support.obj.put("error","不支持该方法"))
+   return
+  }
   if(path.startsWith("/api/ratings/")&&x.getRequestMethod=="GET"){json(x,200,ratings.list(path.stripPrefix("/api/ratings/"),ratingBrowser(x)));return}
   if(path=="/api/ratings"&&x.getRequestMethod=="POST"){
    val n=requestBody(x);val kind=n.path("kind").asText;val id=n.path("id").asText
@@ -118,14 +194,13 @@ final class Web(settings:Settings) extends AutoCloseable {
    require(kind=="app"&&applications.get(id).nonEmpty||kind=="dataset"&&catalog.list().path("datasets").elements.asScala.exists(_.path("id").asText==id),"评分对象不存在")
    json(x,200,ratings.rate(kind,id,ratingBrowser(x),n.path("score").asInt));return
   }
-  if(path=="/workspace"||path=="/workspace/"){builderAsset(x,"workspace.html");return}
   if(path=="/api/catalog"&&x.getRequestMethod=="GET"){json(x,200,catalog.list());return}
   if(path.startsWith("/api/catalog/")&&x.getRequestMethod=="POST"){
    val b=requestBody(x);val name=b.path("dataset").asText;val item=b.path("path").asText("/")
    path match{case "/api/catalog/refresh"=>json(x,200,catalog.list(true));case "/api/catalog/items"=>json(x,200,catalog.items(name,item));case "/api/catalog/preview"=>json(x,200,catalog.preview(name,item));case "/api/catalog/presign"=>json(x,200,catalog.presign(name,item));case _=>json(x,404,Support.obj.put("error","未找到资源"))};return
   }
   if(path=="/appbuilder"||path=="/appbuilder/"){if(x.getRequestMethod=="GET")builderAsset(x,"builder.html")else json(x,405,Support.obj.put("error","不支持该方法"));return}
-  if(path.startsWith("/appbuilder/assets/")){val name=path.stripPrefix("/appbuilder/assets/");if(x.getRequestMethod=="GET"&&Set("analyses.html","analyses.js","analyses.css","input-history.js","application.html","analysis-process.js","workspace.js","workspace.css","builder.js","page-studio.js","configuration-forms.js","page-composition.js","page-composition.css","presentation.js","product-publishing.js","product.js","product.html","product.css","visual-editor.js","visual-editor.css","runtime.js","application.js","application.css","appbuilder.css","map.html","map.js")(name))builderAsset(x,name)else json(x,404,Support.obj.put("error","未找到资源"));return}
+  if(path.startsWith("/appbuilder/assets/")){val name=path.stripPrefix("/appbuilder/assets/");if(x.getRequestMethod=="GET"&&Set("analyses.html","execution-flow.js","execution-scenes.js","execution-topology.js","execution-flow.css","analyses.js","analyses.css","input-history.js","application.html","analysis-process.js","builder.js","page-studio.js","configuration-forms.js","page-composition.js","page-composition.css","presentation.js","product-publishing.js","product.js","product.html","product.css","visual-editor.js","visual-editor.css","runtime.js","application.js","application.css","appbuilder.css","map.html","map.js")(name))builderAsset(x,name)else json(x,404,Support.obj.put("error","未找到资源"));return}
   if(path.startsWith("/appbuilder/media/")&&x.getRequestMethod=="GET"){applications.media(path.stripPrefix("/appbuilder/media/")) match{case Some(p)=>file(x,p);case None=>json(x,404,Support.obj.put("error","未找到展示图片"))};return}
   if(path.startsWith("/api/storage/")){
    val action=path.stripPrefix("/api/storage/")
@@ -173,11 +248,42 @@ final class Web(settings:Settings) extends AutoCloseable {
     val parts=path.stripPrefix("/api/appbuilder/apps/").split("/",-1);require(parts.length==2,"应用操作路径无效");val body=requestBody(x)
     json(x,200,applications.changeStatus(parts(0),if(parts(1)=="delete")"deleted"else body.path("status").asText,body.path("revision").asText))
    }
-   else if(path.startsWith("/api/appbuilder/apps/")&&x.getRequestMethod=="GET")applications.document(path.stripPrefix("/api/appbuilder/apps/")) match{case Some(n)=>val doc=Support.copy(n).put("can_edit",true);json(x,200,doc);case None=>json(x,404,Support.obj.put("error","未找到应用"))}
+   else if(path.startsWith("/api/appbuilder/apps/")&&x.getRequestMethod=="GET")applications.document(path.stripPrefix("/api/appbuilder/apps/")) match{case Some(n)=>val doc=Support.copy(n).put("can_edit", !ApplicationRobot.owns(n.path("application").path("id").asText));json(x,200,doc);case None=>json(x,404,Support.obj.put("error","未找到应用"))}
    else json(x,404,Support.obj.put("error","未找到资源"));return
   }
-  if((path=="/analyses"||path=="/analyses/"||path.matches("/analyses/[A-Za-z0-9_-]{1,100}/[A-Za-z0-9-]{1,100}/?"))&&x.getRequestMethod=="GET"){builderAsset(x,"analyses.html");return}
+  if((path=="/analyses"||path=="/analyses/"||path.matches("/analyses/[A-Za-z0-9_-]{1,100}/[A-Za-z0-9-]{1,100}/?"))&&x.getRequestMethod=="GET"){
+   if(!path.matches("/analyses/robot-[a-f0-9]{32}/[A-Za-z0-9-]{1,100}/?")||adminPage(x))builderAsset(x,"analyses.html")
+   return
+  }
   if(path=="/api/analyses"&&x.getRequestMethod=="GET"){json(x,200,applications.history(products.list));return}
+  if(path=="/app-robot"||path=="/app-robot/"||path=="/app-robot.js"||path=="/app-robot.css"){
+   if(x.getRequestMethod=="GET"){
+    val asset=if(path.endsWith(".js")||path.endsWith(".css"))path.drop(1)else "app-robot.html"
+    if(asset!="app-robot.html"||adminPage(x)){
+     if(asset=="app-robot.html")x.getResponseHeaders.set("X-Robots-Tag","noindex")
+     file(x,settings.root.resolve("web").resolve(asset))
+    }
+   }else json(x,405,Support.obj.put("error","不支持该方法"))
+   return
+  }
+  if(path=="/api/app-robot"||path.startsWith("/api/app-robot/")){
+   admin.requireAdmin(x)
+   val method=x.getRequestMethod
+   val draft="^/api/app-robot/([a-f0-9]{32})(?:/(approve|reject))?$".r
+   path match{
+    case "/api/app-robot" if method=="GET"=>json(x,200,appRobot.status)
+    case "/api/app-robot/run" if method=="POST"=>
+     val body=requestBody(x);require(body.isObject&&body.isEmpty,"立即开发不接受参数");json(x,202,appRobot.trigger())
+    case "/api/app-robot/settings" if method=="POST"=>
+     val body=requestBody(x);require(body.size==1&&body.path("enabled").isBoolean,"请提供 enabled 布尔值");json(x,200,appRobot.enable(body.path("enabled").asBoolean))
+    case draft(id,null) if method=="GET"=>json(x,200,appRobot.get(id))
+    case draft(id,"approve") if method=="POST"=>json(x,201,appRobot.approve(id,requestBody(x).path("review_note").asText))
+    case draft(id,"reject") if method=="POST"=>json(x,200,appRobot.reject(id,requestBody(x).path("review_note").asText))
+    case _=>json(x,404,Support.obj.put("error","未找到资源"))
+   }
+   return
+  }
+  if(path=="/api/product-robot"||path.startsWith("/api/product-robot/"))admin.requireAdmin(x)
   if(path=="/api/product-robot"&&x.getRequestMethod=="GET"){json(x,200,robot.status);return}
   if(path=="/api/product-robot/run"&&x.getRequestMethod=="POST"){val body=requestBody(x);require(body.isObject&&body.isEmpty,"立即加工不接受额外参数");json(x,202,robot.trigger());return}
   if(path=="/api/product-robot/settings"&&x.getRequestMethod=="POST"){val body=requestBody(x);require(body.size==1&&body.path("enabled").isBoolean,"请提供 enabled 布尔值");json(x,200,robot.enable(body.path("enabled").asBoolean));return}
@@ -195,7 +301,10 @@ final class Web(settings:Settings) extends AutoCloseable {
    case candidate(id,"reject") if x.getRequestMethod=="POST"=>val body=requestBody(x);json(x,200,robot.reject(id,body.path("review_note").asText));return
    case _=>()
   }
-  if(Set("/products","/products/","/product-robot","/product-robot/")(path)&&x.getRequestMethod=="GET"){file(x,settings.root.resolve("web").resolve(portalFiles(path)));return}
+  if(Set("/products","/products/","/product-robot","/product-robot/")(path)&&x.getRequestMethod=="GET"){
+   if(!path.startsWith("/product-robot")||adminPage(x))file(x,settings.root.resolve("web").resolve(portalFiles(path)))
+   return
+  }
   if(path=="/api/products"&&x.getRequestMethod=="GET"){json(x,200,products.list);return}
   if(path.startsWith("/products/")){
    x.getResponseHeaders.set("X-Robots-Tag","noindex")
@@ -212,7 +321,20 @@ final class Web(settings:Settings) extends AutoCloseable {
     case _=>json(x,404,Support.obj.put("error","未找到资源"))
    };return
   }
-  if(path.startsWith("/apps/")){val parts=path.stripPrefix("/apps/").split("/",2);robotWorkflows.get(parts(0)).orElse(applications.get(parts(0))) match{case Some(service)=>if(parts.length==1){x.getResponseHeaders.set("Location",path+"/");x.sendResponseHeaders(302,-1);x.close()}else handleApplication(x,service,"/"+parts(1));case None=>json(x,404,Support.obj.put("error","未找到应用"))};return}
+  if(path.startsWith("/apps/")){
+   val parts=path.stripPrefix("/apps/").split("/",2)
+   applicationService(parts(0)) match{
+    case Some(service)=>
+     val suffix=parts.lift(1).getOrElse("")
+     if(service.allowLocalOperators){
+      if(suffix.isEmpty && x.getRequestMethod=="GET"){if(!adminPage(x))return}
+      else admin.requireAdmin(x)
+     }
+     if(parts.length==1)redirect(x,path+"/") else handleApplication(x,service,"/"+suffix)
+    case None=>json(x,404,Support.obj.put("error","未找到应用"))
+   }
+   return
+  }
 
   if(x.getRequestMethod!="GET"){json(x,404,Support.obj.put("error","未找到资源"));return}
   path match {
@@ -253,10 +375,11 @@ final class Web(settings:Settings) extends AutoCloseable {
   }catch{case NonFatal(_)=>()};result
  }
  private def startOne(host:String,port:Int,handler:HttpExchange=>Unit):Unit={val server=HttpServer.create(new InetSocketAddress(host,port),32);server.setExecutor(workers);server.createContext("/",(x:HttpExchange)=>try handler(x)catch{
+  case e:AdminRequired=>json(x,401,Support.obj.put("error",e.getMessage))
   case e:SecurityException=>json(x,403,Support.obj.put("error",e.getMessage))
   case e:IllegalArgumentException=>json(x,400,Support.obj.put("error",Option(e.getMessage).getOrElse("请求格式无效")))
   case _:com.fasterxml.jackson.core.JsonProcessingException=>json(x,400,Support.obj.put("error","请求格式无效"))
-  case NonFatal(error)=>System.err.println("CONET request failed: "+error.getClass.getSimpleName);error.printStackTrace(System.err);json(x,500,Support.obj.put("error","服务暂不可用"))
+  case NonFatal(error)=>System.err.println("CoNet request failed: "+error.getClass.getSimpleName);error.printStackTrace(System.err);json(x,500,Support.obj.put("error","服务暂不可用"))
  });server.start();servers+=server}
  def start():Unit={
   startOne(settings.config.path("host").asText,settings.config.path("port").asInt,handlePortal)
@@ -264,8 +387,9 @@ final class Web(settings:Settings) extends AutoCloseable {
   scheduler.scheduleWithFixedDelay(new Runnable{def run():Unit=try{products.cleanupExpired()}catch{case NonFatal(e)=>System.err.println("Product retention cleanup failed: "+e.getClass.getSimpleName)}},0,1,TimeUnit.HOURS)
   scheduler.scheduleWithFixedDelay(new Runnable{def run():Unit=applications.captureResults(storage)},5,15,TimeUnit.SECONDS)
   scheduler.scheduleWithFixedDelay(new Runnable{def run():Unit=try uploads.cleanup(applications.activeRunKeys)catch{case NonFatal(e)=>System.err.println("Input cleanup failed: "+e.getClass.getSimpleName)}},30,60,TimeUnit.SECONDS)
+  appRobot.start()
   robot.start()
-  println(s"CONET: http://${settings.publicHost}:${settings.config.path("port").asInt}/")
+  println(s"CoNet: http://${settings.publicHost}:${settings.config.path("port").asInt}/")
  }
- def close():Unit={robot.close();robotWorkflows.close();servers.foreach(_.stop(0));scheduler.shutdownNow();observations.shutdownNow();applications.close();cases.values.foreach(_.close());settings.analysisScheduler.close();workers.shutdownNow()}
+ def close():Unit={appRobot.close();robot.close();robotWorkflows.close();servers.foreach(_.stop(0));scheduler.shutdownNow();observations.shutdownNow();applications.close();cases.values.foreach(_.close());settings.analysisScheduler.close();workers.shutdownNow()}
 }

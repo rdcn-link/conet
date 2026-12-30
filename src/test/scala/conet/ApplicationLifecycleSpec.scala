@@ -2,8 +2,6 @@ package conet
 
 import org.scalatest.funsuite.AnyFunSuite
 import java.nio.file.Files
-import com.fasterxml.jackson.databind.JsonNode
-import xstream.util.YamlDocument
 
 class ApplicationLifecycleSpec extends AnyFunSuite {
  test("publication status and deletion persist without discarding definitions or analysis history") {
@@ -37,7 +35,7 @@ steps:
    assert(saved.path("status").asText=="online")
    intercept[IllegalArgumentException](apps.changeStatus("lifecycle-test","offline","stale"))
    intercept[IllegalArgumentException](apps.changeStatus("lifecycle-test","unknown",revision))
-   Support.write(root.resolve(".state/appbuilder/runs/lifecycle-test/web-jobs/old.json"),Support.obj.put("id","old").put("state","succeeded"))
+   Support.write(root.resolve(".state/appbuilder/runs/lifecycle-test/web-jobs/old.json"),Support.obj.put("id","old").put("state","succeeded").put("created_at","2026-11-18T00:00:00Z").put("started_at","2026-11-18T00:00:05Z"))
    apps.changeStatus("lifecycle-test","offline",revision)
    assert(!apps.visible("lifecycle-test"))
    intercept[IllegalArgumentException](apps.whileOnline("lifecycle-test"){throw new AssertionError("must not execute")})
@@ -45,6 +43,7 @@ steps:
    apps.close();apps=new Applications(settings,Map.empty)
    assert(apps.document("lifecycle-test").get.path("status").asText=="offline")
    assert(apps.get("lifecycle-test").get.list.size==1)
+   assert(apps.list.get(0).path("last_execution_at").asText=="2026-11-18T00:00:05Z")
    apps.changeStatus("lifecycle-test","online",revision)
    assert(apps.visible("lifecycle-test"))
    apps.changeStatus("lifecycle-test","deleted",revision)

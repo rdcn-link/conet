@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-Use Linux, Java 17, sbt 1.10.7, Python 3.12, OpenSSL, Docker and built DACP distribution directories. Reserve at least 10 GB free disk and approximately 8 GB available memory. Model training and image construction require additional temporary disk space. `bin/conet` uses `sudo -n` for Docker and node process startup; configure suitable local administrative permissions. Shared storage is configured as described in [workspaces](workspaces.md).
+Use Linux, Java 17, sbt 1.10.7, Python 3.12, OpenSSL, Docker and built DACP distribution directories. Reserve at least 10 GB free disk and approximately 8 GB available memory. Model training and image construction require additional temporary disk space. `bin/conet` uses `sudo -n` for Docker and node process startup; configure suitable local administrative permissions. Shared storage is configured as described in [shared hosting](shared-hosting.md).
 
 `DACP_HOME` points to a DACP checkout containing staged programs:
 
@@ -15,7 +15,7 @@ dacp-union-server/target/universal/stage/bin/dacp-union-server
 dacp-union-server/target/universal/stage/bin/union-admin
 ```
 
-Build the DACP Scala client from the same revision and publish it and its XStream dependencies to the local Maven/Ivy repository. CONET depends on `io.github.rdcn-link:dacp-client-scala_2.13:0.1.0` and `xstream-execution-api_2.13:0.1.0-SNAPSHOT`. Python is needed for scientific preparation, scientific tests and repository publication tooling. Node execution downloads the registered, pinned runtime archives from the configured operator repositories.
+Build the DACP Scala client from the same revision and publish it and its XStream dependencies to the local Maven/Ivy repository. CoNet depends on `io.github.rdcn-link:dacp-client-scala_2.13:0.1.0` and `cn.conodata:xstream-execution-api_2.13:0.1.0-SNAPSHOT`. Python is needed for scientific preparation, scientific tests and repository publication tooling. Node execution downloads the registered, pinned runtime archives from the configured operator repositories.
 
 ```bash
 export DACP_HOME=/path/to/dacp-codex
@@ -27,7 +27,7 @@ Scientific preparation and test dependencies use PyArrow 23.0.1. The Web service
 
 ## Generate the three GB-scale cases
 
-Run from the CONET project root. Generators reject an existing output directory; preserve existing data or select a new directory rather than overwriting it.
+Run from the CoNet project root. Generators reject an existing output directory; preserve existing data or select a new directory rather than overwriting it.
 
 ```bash
 mkdir -p .state/cases/check-dams .state/cases/observatory .state/cases/emergency
@@ -103,12 +103,12 @@ After verification, run:
   --token-file /secure/submitter.token
 ```
 
-HTTPS is required outside localhost. Administrator access registers two immutable scientific execution runtimes; a submitter Token uploads eleven source-only operators. Existing Python/Arrow 2.0 build tooling compiles source into packages. The detector model is an immutable runtime asset, not a source archive member. Runtime archives may contain trained weights; do not put them into Git. The script does **not** approve submissions or assign trust scores. Successful builds remain pending until an administrator reviews them. CONET nodes execute approved public repository operators. Publish and approve all eleven case operators before starting the network. Source manifests declare role, implementation type, output Views and complete parameter documentation; the repository validates inference and preview callbacks during builds. Configure `operator_repositories` in `conet.yaml`; each member and the shared hosting node receive the same repository list. Credentials for source submission remain on the publishing machine, not in browser configuration.
+HTTPS is required outside localhost. Administrator access registers two immutable scientific execution runtimes; a submitter Token uploads eleven source-only operators. Existing Python/Arrow 2.0 build tooling compiles source into packages. The detector model is an immutable runtime asset, not a source archive member. Runtime archives may contain trained weights; do not put them into Git. The script does **not** approve submissions or assign trust scores. Successful builds remain pending until an administrator reviews them. CoNet nodes execute approved public repository operators. Publish and approve all eleven case operators before starting the network. Source manifests declare role, implementation type, output Views and complete parameter documentation; the repository validates inference and preview callbacks during builds. Configure `operator_repositories` in `conet.yaml`; each member and the shared hosting node receive the same repository list. Credentials for source submission remain on the publishing machine, not in browser configuration.
 
 The emergency generator creates approximately 1.004 GB of inputs and reuses the check-dam geospatial runtime; no additional model training is needed. See [case maps](maps.md) for browser map configuration.
 
 The operational network has eight Node members: the existing seven scientific data centers and one shared hosting center. The Union coordinates them and is not counted as a Node. The shared center also serves temporary application inputs; see [file inputs](file-inputs.md).
 
-## CONet network restarts
+## CoNet network restarts
 
-Keep the network state and hosted node state together. On restart, CONet reuses the previous Flight and dashboard ports when they are available and keeps the shared node's configured membership while it starts. This lets the Union keep its published dataset identifiers across ordinary restarts. If a backend port is unavailable, verify the published catalog again and regenerate any proxy configuration using the active ports.
+Keep the network state and hosted node state together. On restart, CoNet reuses the previous Flight and dashboard ports when they are available and keeps the shared node's configured membership while it starts. This lets the Union keep its published dataset identifiers across ordinary restarts. If a backend port is unavailable, verify the published catalog again and regenerate any proxy configuration using the active ports.

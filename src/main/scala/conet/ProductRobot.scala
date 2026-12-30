@@ -22,12 +22,17 @@ trait ProductRobotRuntime {
 }
 final class ProductRobot(directory:Path,cfg:JsonNode,runtime:ProductRobotRuntime) extends AutoCloseable {
  Files.createDirectories(directory)
- private val interval=cfg.path("interval_seconds").asLong(86400)
+ private val interval=cfg.path("interval_seconds").asLong(7200)
  require(interval>=60&&interval<=2592000,"机器人加工周期须为 60 秒至 30 天")
  private val maxRuntime=cfg.path("max_run_seconds").asLong(3600)
  require(maxRuntime>=60&&maxRuntime<=86400,"机器人任务观察期限须为 60 秒至 24 小时")
  private val stateFile=directory.resolve("schedule.json")
  private var schedule=if(Files.isRegularFile(stateFile))Support.copy(Support.read(stateFile))else Support.obj.put("enabled",cfg.path("enabled").asBoolean(false)).put("next_run_at",Instant.now.plusSeconds(60).toString)
+ if(schedule.path("interval_seconds").asLong(-1)!=interval){
+  if(schedule.path("last_run_at").isTextual)
+   schedule.put("next_run_at",Instant.parse(schedule.path("last_run_at").asText).plusSeconds(interval).toString)
+  Support.atomic(stateFile,schedule.put("interval_seconds",interval))
+ }
  private val busy=new AtomicBoolean(false)
  private val executor=Executors.newSingleThreadScheduledExecutor()
  private var started=false
@@ -38,7 +43,10 @@ final class ProductRobot(directory:Path,cfg:JsonNode,runtime:ProductRobotRuntime
  def list:JsonNode=synchronized{Support.arr(records)}
  def owns(app:String,run:String):Boolean=synchronized{records.exists(n=>n.path("app_id").asText==app&&n.path("run_id").asText==run)}
  def status:JsonNode=synchronized{val n=Support.copy(schedule).put("busy",busy.get).put("interval_seconds",interval);n.set[JsonNode]("records",list);n}
- def enable(value:Boolean):JsonNode=synchronized{schedule.put("enabled",value);Support.atomic(stateFile,schedule);status}
+ def enable(value:Boolean):JsonNode=synchronized{
+  if(value && !schedule.path("enabled").asBoolean) schedule.put("next_run_at",Instant.now.plusSeconds(interval).toString)
+  schedule.put("enabled",value);Support.atomic(stateFile,schedule);status
+ }
  // Restart never automatically resubmits an ambiguous submission.
  records.filter(n=>Set("planning","submitting")(n.path("state").asText)).foreach { n=>val next=Support.copy(n).put("state","interrupted").put("error","服务重启；请核对分析历史后重新加工，未自动重复提交");save(next) }
  def start():Unit=synchronized{if(!started){started=true;executor.scheduleWithFixedDelay(new Runnable{def run():Unit=try tick()catch{case NonFatal(e)=>System.err.println("Product robot tick failed: "+e.getClass.getSimpleName)}},5,10,TimeUnit.SECONDS)}}

@@ -1,6 +1,8 @@
-name: CONET
+name: CoNet
 host: 0.0.0.0
 port: 8870
+admin:
+  token_file: .state/admin-token
 operator_repositories:
 - http://127.0.0.1:8820
 cases:
@@ -143,9 +145,27 @@ appbuilder:
   page_generation:
     codex_config: /home/cnic/.codex/config.toml
 
+  app_robot:
+    enabled: true
+    interval_seconds: 10800
+    smoke_timeout_seconds: 180
+    repositories: [http://127.0.0.1:8820]
+    operators:
+      - piflow_csv_parser@2.0
+      - piflow_csv_save@2.0
+      - galaxy_head@1.0
+      - conet_rag_parse@1.0
+      - conet_rag_clean@1.0
+      - conet_rag_chunk@1.0
+      - conet_rag_index@1.0
+      - conet_rag_retrieve@1.0
+      - conet_rag_context@1.0
+      - conet_rag_generate@1.0
+      - conet_rag_cite@1.0
+
   product_robot:
     enabled: true
-    interval_seconds: 1800
+    interval_seconds: 7200
     max_run_seconds: 3600
     repositories: [http://127.0.0.1:8820]
     local_runtime:

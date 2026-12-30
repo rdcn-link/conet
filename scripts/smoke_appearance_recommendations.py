@@ -9,8 +9,8 @@ async def main():
   await page.get_by_label('应用介绍',exact=True).press('Tab')
   await page.locator('#open-preview').click()
   await page.locator('.recommend-text strong').wait_for()
-  await page.wait_for_function("document.querySelector('.recommend-text strong').textContent.includes('星空靛')")
-  await page.get_by_role('button',name='应用整套推荐',exact=True).click();assert await page.get_by_role('radio',name='星空靛',exact=True).is_checked()
+  await page.wait_for_function("document.querySelector('.recommend-text strong').textContent.includes('星夜青')")
+  await page.get_by_role('button',name='应用整套推荐',exact=True).click();assert await page.get_by_role('radio',name='星夜青',exact=True).is_checked()
   assert await page.get_by_label('背景图地址',exact=True).input_value()=='/assets/background-indigo.svg';assert await page.get_by_label('缩略图地址',exact=True).input_value()=='/assets/observatory-cover.svg'
   await page.locator('#auto-settings-generate').click();await page.wait_for_function("document.querySelector('#preview-panel').open && !document.querySelector('#open-preview').disabled");await page.locator('#close-preview').click()
   await page.locator('[data-editor=source]').click();assert '/assets/background-indigo.svg' in await page.locator('#application').input_value()

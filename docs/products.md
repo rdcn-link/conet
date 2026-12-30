@@ -8,7 +8,7 @@ The analysis-process section shows the variable-resolved Job DAG and a determini
 
 The “撤回发布” action withdraws the published dataset and product page while preserving the original analysis history and archive. Previously downloaded copies remain with their recipients.
 
-Both the data catalog and workspace open the same product detail page. Its upper section uses the shared dataset browser: description, DACP/S3 addresses, metadata, folders, Items and bounded previews. The lower section adds visualized results, analysis conditions, execution records, provenance, rights and publication management. Original datasets use the dataset browser alone.
+The data catalog and analysis records link to the same product detail page. Its upper section uses the shared dataset browser: description, DACP/S3 addresses, metadata, folders, Items and bounded previews. The lower section adds visualized results, analysis conditions, execution records, provenance, rights and publication management. Original datasets use the dataset browser alone.
 
 [中文](products_zh.md) · [App Builder](appbuilder.md)
 
@@ -30,7 +30,7 @@ Published products are DACP datasets on the shared node. The publication respons
 
 1. Complete an analysis on `/apps/<id>/` or load a completed run from its history.
 2. Click **发布并分享本次结果**. Review the automatically generated source and artifact lists.
-3. The publisher is recorded as CONET; author and source attribution are provided separately. Fill in the application author/license and each source's data rights holder, hosting provider, license and attribution requirements. Rights declarations are self-declared and are not proof of real-world ownership.
+3. The publisher is recorded as CoNet; author and source attribution are provided separately. Fill in the application author/license and each source's data rights holder, hosting provider, license and attribution requirements. Rights declarations are self-declared and are not proof of real-world ownership.
 4. Confirm permission to display derived results. Select download artifacts only when all relevant parties permit their download. Commercial use has a separate permission.
 5. Confirm the declaration and publish. Copy the independent `/products/<random-id>/` address.
 6. Manage or withdraw the product without logging in. Withdrawal also removes its dataset from the shared hosted Catalog.
@@ -65,7 +65,7 @@ appbuilder:
     retention_days: 30
 ```
 
-The root is server-owned and may be an absolute path or a path relative to CONET. Each product has its own directory containing fixed data, public metadata/report and a private `publication.json` management record. Same-filesystem hard links avoid duplicating result bytes; otherwise files are copied. Deleting original run artifacts does not remove the published files.
+The root is server-owned and may be an absolute path or a path relative to CoNet. Each product has its own directory containing fixed data, public metadata/report and a private `publication.json` management record. Same-filesystem hard links avoid duplicating result bytes; otherwise files are copied. Deleting original run artifacts does not remove the published files.
 
 Expiration and revocation immediately stop public page/API/file access. Hourly cleanup removes expired/revoked product payload links and retains the private metadata/declaration audit record. Original application history and cached artifacts are retained independently. Back up both product storage and application state; deleting a published payload deliberately is permanent. This storage implementation uses a filesystem; configure a suitably managed mounted volume when needed.
 
@@ -117,6 +117,6 @@ Configure every relevant source, not only the first one in this illustration. Pe
 | `GET /products/<id>/files/<file>` | Allowed artifact, metadata or report download |
 | `POST /products/<id>/revoke` | Revoke using `{}` |
 
-Expired or revoked products return HTTP 410. Invalid or unconfirmed declarations are rejected without publishing. Cross-origin mutations are rejected. Publication and withdrawal require no login. Public page/API/file access remains anonymous. Rights declarations are not automatically verified. See [workspaces](workspaces.md) for storage organization and the shared hosted Catalog.
+Expired or revoked products return HTTP 410. Invalid or unconfirmed declarations are rejected without publishing. Cross-origin mutations are rejected. Publication and withdrawal require no login. Public page/API/file access remains anonymous. Rights declarations are not automatically verified. See [shared hosting](shared-hosting.md) for storage organization and the shared hosted Catalog.
 
 [Autonomous product processing and gallery](product-robot.md)

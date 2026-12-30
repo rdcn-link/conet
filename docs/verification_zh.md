@@ -4,7 +4,7 @@
 
 ## 共享网络执行
 
-本机使用 Java 17、Scala CONET 服务、一个 Union、七个成员、十四个数据集及完整合成输入完成验证。请求通过真实的 Scala DACP SDK 提交，并在 DACP/Union/XStream 服务中执行。
+本机使用 Java 17、Scala CoNet 服务、一个 Union、七个成员、十四个数据集及完整合成输入完成验证。请求通过真实的 Scala DACP SDK 提交，并在 DACP/Union/XStream 服务中执行。
 
 | 案例 | 已验证 Union 作业 | 结果 |
 |---|---|---|
@@ -92,16 +92,16 @@ python3 scripts/smoke_appbuilder_browser.py --chromium /path/to/chromium
 新天文分析返回 **3,118 条匹配**。检查了未发布归档、独立分享页、公开元数据及说明报告和获准 CSV。通过 DACP bytes 视图读取 **729,598 字节**，SHA-256 与成果记录一致；records 视图返回 3,118 行。真实提交给 Union 的 `read_item@1.0` Job 读取同一托管结果并返回 3,118 行，Job 为 `74a92337-dba9-4b8b-a8b5-cb260d1c2eee`。撤回另一份测试发布后，其 Catalog 条目消失，分享 API 返回 HTTP 410。测试读取账号仅授予 `reader`，验证后停用。这些结果是合成演示数据，不代表科学有效性验证。
 
 ```bash
-python3 scripts/smoke_workspaces.py --url http://127.0.0.1:8870
+python3 scripts/smoke_analysis_pages.py
 python3 scripts/smoke_products.py --output /tmp/product-run.json
 python3 scripts/smoke_products_browser.py --run /tmp/product-run.json --output /tmp/product-share.json
 python3 scripts/smoke_hosted_products.py --product /tmp/product-share.json --root /path/to/conet --dacp-home /path/to/dacp-codex
 ```
 
 
-## 免登录工作空间检查
+## 门户检查
 
-Scala 测试覆盖匿名应用开发与存储、旧认证接口移除、单用户共享存储、来源校验、目录穿越及符号链接防护、配额、不可变发布快照和只读结果归档。运行 `scripts/smoke_workspaces.py` 可免凭据进行本地 HTTP 与浏览器检查。
+Scala 测试覆盖管理员会话、应用开发、共享存储、来源校验、目录穿越及符号链接防护、配额、不可变发布快照和只读结果归档。浏览器测试覆盖公开的分析记录和结果详情。
 
 ## 应用程序包与文件输入
 
@@ -109,7 +109,7 @@ Scala 测试覆盖匿名应用开发与存储、旧认证接口移除、单用�
 
 ## 执行验证 — 2026 年 11 月 17 日
 
-十一个科学案例算子已在配置的本地公开仓库完成构建和审核，均声明角色、实现类型、输出 View 及参数说明。针对 `check-dams`、`observatory`、`emergency` 和已发布的 `observatory-builder-demo`，重新提交的实际 Union 任务全部成功。新上传的三行 CSV 也经共享节点与 Union 完成分析。CONET 已重新构建并重启 Web 进程，七个科学数据节点及共享节点保持运行。算子发布及回调契约属于执行前提，不使用远程算子策略的例外机制。
+十一个科学案例算子已在配置的本地公开仓库完成构建和审核，均声明角色、实现类型、输出 View 及参数说明。针对 `check-dams`、`observatory`、`emergency` 和已发布的 `observatory-builder-demo`，重新提交的实际 Union 任务全部成功。新上传的三行 CSV 也经共享节点与 Union 完成分析。CoNet 已重新构建并重启 Web 进程，七个科学数据节点及共享节点保持运行。算子发布及回调契约属于执行前提，不使用远程算子策略的例外机制。
 
 ## 远程部署验证 — 2026 年 11 月 17 日
 

@@ -41,14 +41,14 @@ object Network {
   };Support.write(path,remaining);require(remaining.isEmpty,"Some network processes are still stopping")
  }
  def up(s:Settings):Unit={
-  val path=s.network.resolve("processes.json");require(!Files.exists(path)||Support.read(path).isEmpty,"Network processes already registered; stop CONET first")
+  val path=s.network.resolve("processes.json");require(!Files.exists(path)||Support.read(path).isEmpty,"Network processes already registered; stop CoNet first")
   Files.createDirectories(s.network)
   ReferenceData.prepare(s)
   val repositories=s.config.path("operator_repositories");require(repositories.isArray&&repositories.size>0,"Configure operator_repositories with approved public case operators")
   Seq("xstream/check-dams-demo:1.0","xstream/observatory-demo:1.0").foreach(image=>Support.command(Seq("sudo","-n","docker","image","inspect",image),s.root))
   val tls=s.network.resolve("tls");Files.createDirectories(tls)
   def openssl(args:String*):Unit={Support.command(Seq("openssl")++args,s.root);()}
-  if(!Files.exists(tls.resolve("ca.pem")))openssl("req","-x509","-newkey","rsa:2048","-nodes","-days","365","-keyout",tls.resolve("ca.key").toString,"-out",tls.resolve("ca.pem").toString,"-subj","/CN=CONET synthetic CA")
+  if(!Files.exists(tls.resolve("ca.pem")))openssl("req","-x509","-newkey","rsa:2048","-nodes","-days","365","-keyout",tls.resolve("ca.key").toString,"-out",tls.resolve("ca.pem").toString,"-subj","/CN=CoNet synthetic CA")
   Support.writeText(tls.resolve("extensions.cnf"),s"subjectAltName=DNS:localhost,IP:127.0.0.1,IP:${s.publicHost}\nextendedKeyUsage=serverAuth,clientAuth\n")
   val names=s.centers.map(_.path("id").asText);require(names.nonEmpty&&names.distinct.size==names.size&&names.forall(n=>n.matches("[a-z][a-z0-9-]*")&&n!="union"),"Invalid center identifiers")
   (names:+"union").foreach{name=>if(!Files.exists(tls.resolve(name+".pem"))){
@@ -115,7 +115,7 @@ object Network {
    names.foreach(name=>start(node,name))
    names.foreach{name=>var ready=false;val deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(40);while(!ready&&System.nanoTime()<deadline){ready=scala.util.Try(Using.resource(new Socket()){socket=>socket.connect(new InetSocketAddress("127.0.0.1",ports(name)),200)}).isSuccess;if(!ready)Thread.sleep(100)};require(ready,"Node startup failed: "+name)}
    start(union,"union",Seq("serve"))
-   val connection=objectOf("union_url"->u.path("public_url"),"ca"->tls.resolve("ca.pem").toString,"token_file"->s.network.resolve("app.token").toString,"platform"->"CONET")
+   val connection=objectOf("union_url"->u.path("public_url"),"ca"->tls.resolve("ca.pem").toString,"token_file"->s.network.resolve("app.token").toString,"platform"->"CoNet")
    val urls=connection.putObject("node_urls");names.foreach(name=>urls.put(name,s"dacp://127.0.0.1:${ports(name)}"))
    val webs=connection.putObject("web_urls");web.foreach{case(name,p)=>webs.put(name,s"http://${s.publicHost}:$p")};Support.write(s.network.resolve("connection.json"),connection)
    val deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(90);var ready=false

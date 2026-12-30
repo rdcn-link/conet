@@ -1,10 +1,8 @@
-# Workspace and shared hosting
+# Shared hosting
 
-Analysis history is grouped by App with its description and link. Filter by execution and publication status, then open a run to inspect its variable-resolved Job DAG. The snapshot uses the run's saved template and values, independently of later App edits. New runs save the resolved Job before submission; runs without resolved values report that no completed snapshot is available.
+[中文](shared-hosting_zh.md)
 
-Each analysis history entry identifies its App by name, identifier and description, with a link to open the App and a separate link to that specific run.
-
-CONET is a single-user system. Open `/workspace/` to view published apps and the complete analysis history under “我发布的app” and “我发起的数据分析”. Apps, runs and products belong to the same user. History cards show execution state and associated active publications with DACP URI and publication time. Successful unpublished runs can be published directly from history. No login or workspace selection is required.
+Open **Analysis records** from Application services to browse runs grouped by app, filter by execution or publication status and open an individual run. The detail page displays the recorded inputs, the Job with its resolved variables and the results with download links. Successful runs can be published as DACP datasets from their history. Published runs link to the product page and show the DACP URI and publication time.
 
 ## Storage and publication
 

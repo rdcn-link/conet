@@ -1,10 +1,10 @@
-# Check-dam analysis: CONET versus FTP download-first processing
+# Check-dam analysis: CoNet versus FTP download-first processing
 
 [中文](report_zh.md)
 
 2026-11-08T12:21:10Z
 
-**Three data nodes, Union and CONET run on 39.106.98.67; FTP downloads and centralized computation run on the local client. Data are synthetic, without bandwidth shaping. Client-to-server traffic uses the public WAN; the three centers remain colocated, not geographically distributed.**
+**Three data nodes, Union and CoNet run on 39.106.98.67; FTP downloads and centralized computation run on the local client. Data are synthetic, without bandwidth shaping. Client-to-server traffic uses the public WAN; the three centers remain colocated, not geographically distributed.**
 
 ## Environment
 
@@ -25,12 +25,12 @@
     "runtime_image_id": "sha256:ee77fe0eed057308945ef0406e5fcccacb829d1de3cb00dccd5566a6db90db3e",
     "jvm_heap": "64m–512m per service",
     "other_services": "Existing unrelated applications remain running",
-    "layout": "Three source nodes, Union, CONET and FTP share one remote host"
+    "layout": "Three source nodes, Union, CoNet and FTP share one remote host"
   }
 }
 ```
 
-Client and server hardware differ, and unrelated services share the remote server. This measures entire deployment paths, not a protocol or engine in isolation. CONET HTTP control and final results cross the WAN; inter-node transfers remain local to the remote host.
+Client and server hardware differ, and unrelated services share the remote server. This measures entire deployment paths, not a protocol or engine in isolation. CoNet HTTP control and final results cross the WAN; inter-node transfers remain local to the remote host.
 
 ## One task, two execution paths
 
@@ -103,10 +103,10 @@ Each path has 1 warmups and 3 measured runs, interleaved with a fixed random see
 
 | Path | Median end-to-end | Min–max |
 |---|---:|---:|
-| CONET / Union | 16.464 s | 13.874–18.168 s |
+| CoNet / Union | 16.464 s | 13.874–18.168 s |
 | FTP + local XStream | 99.217 s | 95.505–106.121 s |
 
-Centralized / CONET time ratio: **6.03×**. Above 1 means CONET is faster; below 1 means centralized processing is faster.
+Centralized / CoNet time ratio: **6.03×**. Above 1 means CoNet is faster; below 1 means centralized processing is faster.
 
 ![End-to-end time](figures/wall.svg)
 
@@ -130,27 +130,27 @@ Independent stage medians need not sum to the median total.
 | Imagery center | `imagery`, `candidate_sites` |
 | Hydrology center | `channel_grids`, `spatial_overlap`, `distribution_map` |
 
-Median observed remote payload across CONET node output ports is 40,147 bytes, versus 1,018,060,800 FTP source bytes per centralized run. In this batch overlap runs on the channel-grid node, avoiding a full channel-grid transfer. Placement differs from the previous local batch, so its traffic cannot be assumed identical. These are not TCP/TLS wire-byte measurements. The final SVG is 14,816 bytes and is not the traffic total of the collaboration.
+Median observed remote payload across CoNet node output ports is 40,147 bytes, versus 1,018,060,800 FTP source bytes per centralized run. In this batch overlap runs on the channel-grid node, avoiding a full channel-grid transfer. Placement differs from the previous local batch, so its traffic cannot be assumed identical. These are not TCP/TLS wire-byte measurements. The final SVG is 14,816 bytes and is not the traffic total of the collaboration.
 
 ## Measurement boundaries
 
-- CONET timing starts at the application request and includes queuing, Union planning, execution and packaging, ending after SVG retrieval and validation.
+- CoNet timing starts at the application request and includes queuing, Union planning, execution and packaging, ending after SVG retrieval and validation.
 - Centralized timing starts before the three parallel FTP connections; each trial downloads anew. All downloads, verification and file close finish before local computation starts.
 - The Job, parameters, operator packages and engine JARs match; only three URIs become local context: references. Local dependency parallelism is preserved.
-- Local execution launches a fresh JVM, while CONET server JVMs persist. Operator processes/containers start normally; local computation includes engine startup.
-- FTP is unencrypted; CONET uses its existing TLS. Security conditions differ and must be interpreted with the workload.
+- Local execution launches a fresh JVM, while CoNet server JVMs persist. Operator processes/containers start normally; local computation includes engine startup.
+- FTP is unencrypted; CoNet uses its existing TLS. Security conditions differ and must be interpreted with the workload.
 - Data, models and images are prepared outside timing. OS caches are not cleared; existing services share CPU, memory and disk.
 - This tests one region and the current implementation in this remote deployment. Timings and payloads cannot establish a universal WAN speedup or describe repeated local analysis after downloading once.
 
 ## Individual trials and reproduction
 
-| Measured repeat | CONET s | FTP centralized s |
+| Measured repeat | CoNet s | FTP centralized s |
 |---:|---:|---:|
 | 1 | 18.168 | 106.121 |
 | 2 | 16.464 | 95.505 |
 | 3 | 13.874 | 99.217 |
 
-Of 3 paired measured runs, CONET is faster in 3 and centralized processing in 0. The small sample do not establish a stable speedup or statistical significance.
+Of 3 paired measured runs, CoNet is faster in 3 and centralized processing in 0. The small sample do not establish a stable speedup or statistical significance.
 
 
 [Reproduction and prerequisites](../README.md) · [Sanitized raw measurements](results.json)

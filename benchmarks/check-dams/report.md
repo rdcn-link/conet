@@ -1,10 +1,10 @@
-# Check-dam analysis: CONET versus FTP download-first processing
+# Check-dam analysis: CoNet versus FTP download-first processing
 
 [中文](report_zh.md)
 
 2026-11-08T11:48:15Z
 
-**All existing services share one host, without bandwidth shaping or WAN simulation. Data are synthetic. This compares the existing CONET application with FTP download-first local execution, not protocols in isolation or real geographical-center performance.**
+**All existing services share one host, without bandwidth shaping or WAN simulation. Data are synthetic. This compares the existing CoNet application with FTP download-first local execution, not protocols in isolation or real geographical-center performance.**
 
 ## One task, two execution paths
 
@@ -77,10 +77,10 @@ Each path has 1 warmups and 3 measured runs, interleaved with a fixed random see
 
 | Path | Median end-to-end | Min–max |
 |---|---:|---:|
-| CONET / Union | 78.941 s | 63.429–90.821 s |
+| CoNet / Union | 78.941 s | 63.429–90.821 s |
 | FTP + local XStream | 110.297 s | 68.399–155.688 s |
 
-Centralized / CONET time ratio: **1.40×**. Above 1 means CONET is faster; below 1 means centralized processing is faster.
+Centralized / CoNet time ratio: **1.40×**. Above 1 means CoNet is faster; below 1 means centralized processing is faster.
 
 ![End-to-end time](figures/wall.svg)
 
@@ -104,27 +104,27 @@ Independent stage medians need not sum to the median total.
 | Hydrology center | `channel_grids` |
 | Imagery center | `imagery`, `candidate_sites`, `spatial_overlap`, `distribution_map` |
 
-Median observed remote payload across CONET node output ports is 185,218,313 bytes, versus 1,018,060,800 FTP source bytes per centralized run. CONET still transfers the full channel grid between nodes; it does not transmit only small results. These are not TCP/TLS wire-byte measurements. The final SVG is 14,814 bytes and is not the traffic total of the collaboration.
+Median observed remote payload across CoNet node output ports is 185,218,313 bytes, versus 1,018,060,800 FTP source bytes per centralized run. CoNet still transfers the full channel grid between nodes; it does not transmit only small results. These are not TCP/TLS wire-byte measurements. The final SVG is 14,814 bytes and is not the traffic total of the collaboration.
 
 ## Measurement boundaries
 
-- CONET timing starts at the application request and includes queuing, Union planning, execution and packaging, ending after SVG retrieval and validation.
+- CoNet timing starts at the application request and includes queuing, Union planning, execution and packaging, ending after SVG retrieval and validation.
 - Centralized timing starts before the three parallel FTP connections; each trial downloads anew. All downloads, verification and file close finish before local computation starts.
 - The Job, parameters, operator packages and engine JARs match; only three URIs become local context: references. Local dependency parallelism is preserved.
-- Local execution launches a fresh JVM, while CONET server JVMs persist. Operator processes/containers start normally; local computation includes engine startup.
-- FTP is unencrypted; CONET uses its existing TLS. Security conditions differ and must be interpreted with the workload.
+- Local execution launches a fresh JVM, while CoNet server JVMs persist. Operator processes/containers start normally; local computation includes engine startup.
+- FTP is unencrypted; CoNet uses its existing TLS. Security conditions differ and must be interpreted with the workload.
 - Data, models and images are prepared outside timing. OS caches are not cleared; existing services share CPU, memory and disk.
 - This tests one region and the current implementation on one host. Timings and payloads cannot establish a WAN speedup or describe repeated local analysis after downloading once.
 
 ## Individual trials and reproduction
 
-| Measured repeat | CONET s | FTP centralized s |
+| Measured repeat | CoNet s | FTP centralized s |
 |---:|---:|---:|
 | 1 | 78.941 | 110.297 |
 | 2 | 63.429 | 155.688 |
 | 3 | 90.821 | 68.399 |
 
-Of 3 paired measured runs, CONET is faster in 2 and centralized processing in 1. The small sample and overlapping ranges do not establish a stable speedup or statistical significance.
+Of 3 paired measured runs, CoNet is faster in 2 and centralized processing in 1. The small sample and overlapping ranges do not establish a stable speedup or statistical significance.
 
 
 [Reproduction and prerequisites](README.md) · [Sanitized raw measurements](results.json)

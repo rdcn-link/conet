@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const widgets={file:['文件上传','⇧'],text:['文本','T'],number:['数值','#'],select:['选项','☷'],datetime:['日期时间','◷'],polygon:['地图选区','⬡'],cone:['观测天区','◎'],object:['字段分组','▦']};
-const views={metrics:['指标卡片','▥'],table:['数据表格','▤'],scatter:['散点图','⁙'],geojson:['空间地图','⌖']};
+const views={metrics:['指标卡片','▥'],table:['数据表格','▤'],text:['文本','¶'],scatter:['散点图','⁙'],geojson:['空间地图','⌖']};
 const states=new WeakMap();
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const action=(label,fn,cls='')=>{const b=node('button',cls,label);b.type='button';b.onclick=fn;return b};
@@ -11,10 +11,9 @@ function field(parent,obj,key,label,{type='text',options,optional=false,placehol
  else{input=node(type==='textarea'?'textarea':'input');if(type==='textarea')input.rows=3;else input.type=type;input.value=obj[key]??'';input.placeholder=placeholder;if(type==='number')input.step='any'}
  input.setAttribute('aria-label',label);input.onchange=()=>{if(optional&&input.value==='')delete obj[key];else obj[key]=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;change?.()};wrap.append(title,input);parent.append(wrap);return input;
 }
-const palettes={coast:['海湾青','清新 · 通用','#147f91','#e2f3f5','#f2f8fa'],forest:['山野绿','自然 · 地理','#287653','#e4f1e5','#f4f7f0'],indigo:['星空靛','科学 · 观测','#6652ac','#eeebfb','#f5f4fb'],amber:['暖阳金','温暖 · 大地','#a96421','#f8eddb','#faf7f0'],rose:['珊瑚红','明快 · 活力','#ab526d','#f9e9ef','#fcf5f7']};
 function themePicker(parent,app){
  const box=node('fieldset','config-themes config-wide');box.append(node('legend','','界面主题'));const cards=node('div','theme-cards');box.append(cards);parent.append(box);
- for(const[key,[title,hint,accent,soft,bg]]of Object.entries(palettes)){
+ for(const {theme:key,name:title,label:hint,accent,soft,bg} of ConetPresentation.presets){
   const card=node('label','theme-card'),input=node('input');input.type='radio';input.name='application-theme';input.value=key;input.checked=(app.presentation.theme||'coast')===key;input.setAttribute('aria-label',title);card.style.setProperty('--theme-accent',accent);card.style.setProperty('--theme-soft',soft);card.style.setProperty('--theme-bg',bg);
   const sample=node('span','theme-sample');sample.setAttribute('aria-hidden','true');const heading=node('span','theme-sample-heading');heading.append(node('i'),node('b','',app.title||'我的应用'));const body=node('span','theme-sample-body');body.append(node('i'),node('i'),node('em'));sample.append(heading,body);
   const caption=node('span','theme-caption');caption.append(node('strong','',title),node('small','',hint));const check=node('span','theme-check','✓');check.setAttribute('aria-hidden','true');card.append(input,sample,caption,check);cards.append(card);input.onchange=()=>{if(input.checked)app.presentation.theme=key};
@@ -51,9 +50,9 @@ function thumbnail(parent,type,title){
  else if(type==='metrics'){const row=node('div','thumbnail-metrics');for(const value of ['128','36','92%'])row.append(node('b','',value));canvas.append(row)}
  else if(type==='scatter'||type==='geojson'||type==='polygon'||type==='cone'){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 200 65');
-  if(type==='scatter'){svg.innerHTML='<path d="M12 5v50h175" fill="none" stroke="#c9dce3"/>';for(const[x,y]of [[29,45],[47,42],[61,32],[78,36],[93,24],[115,29],[131,20],[147,16],[172,10]]){const c=document.createElementNS(svg.namespaceURI,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','3');c.setAttribute('fill','#64aab5');svg.append(c)}}
-  else if(type==='cone')svg.innerHTML='<ellipse cx="100" cy="32" rx="83" ry="26" fill="#e7f2f6" stroke="#c1dce5"/><path d="M17 32h166M100 6v52" stroke="#d2e4eb"/><circle cx="103" cy="30" r="15" fill="#70b9c328" stroke="#4398a8"/><g fill="#82b4c4"><circle cx="53" cy="22" r="1.5"/><circle cx="129" cy="42" r="2"/><circle cx="113" cy="18" r="2"/></g>';
-  else svg.innerHTML='<path d="m0 12 48 17 55-22 55 13 42-13M0 49l48-20 55 23 55-32 42 20M48 0v65m55-65v65m55-65v65" stroke="#d6e4e6" fill="none"/><path d="m56 15 62-6 25 35-56 12-38-19Z" fill="#68b8be28" stroke="#59a2ac" stroke-dasharray="4 3"/><circle cx="97" cy="30" r="4" fill="#3e919e"/>';
+  if(type==='scatter'){svg.innerHTML='<path d="M12 5v50h175" fill="none" stroke="#c5d7e7"/>';for(const[x,y]of [[29,45],[47,42],[61,32],[78,36],[93,24],[115,29],[131,20],[147,16],[172,10]]){const c=document.createElementNS(svg.namespaceURI,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','3');c.setAttribute('fill','#5984c0');svg.append(c)}}
+  else if(type==='cone')svg.innerHTML='<ellipse cx="100" cy="32" rx="83" ry="26" fill="#e5eff8" stroke="#bcd4ea"/><path d="M17 32h166M100 6v52" stroke="#cedfee"/><circle cx="103" cy="30" r="15" fill="#6491cf28" stroke="#356bb6"/><g fill="#799ccd"><circle cx="53" cy="22" r="1.5"/><circle cx="129" cy="42" r="2"/><circle cx="113" cy="18" r="2"/></g>';
+  else svg.innerHTML='<path d="m0 12 48 17 55-22 55 13 42-13M0 49l48-20 55 23 55-32 42 20M48 0v65m55-65v65m55-65v65" stroke="#d4dee8" fill="none"/><path d="m56 15 62-6 25 35-56 12-38-19Z" fill="#5c8aca28" stroke="#4d7ab8" stroke-dasharray="4 3"/><circle cx="97" cy="30" r="4" fill="#3164ab"/>';
   canvas.append(svg);
  }else if(type==='file'){const file=node('div','thumbnail-upload');file.append(node('b','','⇧'),node('span','','上传文件 / 远程 Item URI'));canvas.append(file)}else if(type==='object'){const group=node('div','thumbnail-group');for(let i=0;i<3;i++)group.append(node('i'));canvas.append(group)}
  else{const input=node('div','thumbnail-input',type==='select'?'请选择选项                     ▾':type==='datetime'?'2026-11-07 12:00          ◷':type==='number'?'0                         −  +':'请输入…');canvas.append(input)}preview.append(canvas);parent.append(preview);
@@ -91,13 +90,13 @@ function resultForms(parent,app,onError){
   const key=state.resultTab,selection=key==='views'?'view':key==='artifacts'?'download':'summary';
   if(key==='summary'){summaryEditor(parent,result,state,render,onError);return}
   const items=result[key]??=[];
-  collection(parent,items,{title:key==='views'?'结果展示':'成果下载',description:key==='views'?'按展示顺序配置指标、表格、图表和地图。':'设置用户可以下载的文件及其来源。',selection:state[selection],setSelection:i=>state[selection]=i,caption:v=>v.title||v.label||v.file||'未命名组件',icon:v=>key==='views'?views[v.type]?.[1]||'▤':'↓',create:()=>{if(key==='views')return{type:'table',title:'新结果表格',path:'/rows',columns:[]};let i=1;while(items.some(a=>a.id==='download_'+i))i++;return{id:'download_'+i,label:'新下载文件',file:'result-'+i+'.json',format:'json',path:''}},changed:render,
+  collection(parent,items,{title:key==='views'?'结果展示':'成果下载',description:key==='views'?'按展示顺序配置文本、指标、表格、图表和地图。':'设置用户可以下载的文件及其来源。',selection:state[selection],setSelection:i=>state[selection]=i,caption:v=>v.title||v.label||v.file||'未命名组件',icon:v=>key==='views'?views[v.type]?.[1]||'▤':'↓',create:()=>{if(key==='views')return{type:'table',title:'新结果表格',path:'/rows',columns:[]};let i=1;while(items.some(a=>a.id==='download_'+i))i++;return{id:'download_'+i,label:'新下载文件',file:'result-'+i+'.json',format:'json',path:''}},changed:render,
    edit(detail,v,refresh){const grid=node('div','config-grid');detail.append(grid);
     if(key==='views'){
      thumbnail(detail,v.type,v.title);detail.insertBefore(detail.lastChild,grid);
-     field(grid,v,'title','组件标题',{change:refresh});componentPicker(grid,v,'type','展示形式',views,()=>{if(v.type==='metrics')v.items??=[];else v.path??='/rows';if(v.type==='table')v.columns??=[];if(v.type==='scatter'){v.x??='x';v.y??='y'}render()});
+     field(grid,v,'title','组件标题',{change:refresh});componentPicker(grid,v,'type','展示形式',views,()=>{if(v.type==='metrics')v.items??=[];else v.path??=v.type==='text'?'/answer':'/rows';if(v.type==='table')v.columns??=[];if(v.type==='scatter'){v.x??='x';v.y??='y'}render()});
      if(v.type==='metrics')pairs(detail,v,'items',{title:'指标',left:{key:'label',label:'指标名称'},right:{key:'path',label:'数据路径'},seed:{label:'新指标',path:'/value'}});
-     else field(grid,v,'path','数据路径',{placeholder:'例如 /rows 或 /geojson'});
+     else field(grid,v,'path','数据路径',{placeholder:'例如 /answer、/rows 或 /geojson'});
      if(v.type==='table')columns(grid,v,'columns','展示列');
      if(v.type==='scatter'){field(grid,v,'x','横轴字段');field(grid,v,'y','纵轴字段');field(grid,v,'reverse_x','横轴反向',{type:'checkbox'});grid.querySelector('input[type=checkbox]').checked=!!v.reverse_x}
     }else{
@@ -157,7 +156,7 @@ function basic(parent,app){
 function automatic(parent,app){
  app.presentation??={};const grid=node('div','config-grid');parent.append(grid);
  const suggestion=node('div','appearance-recommendation config-wide');grid.append(suggestion);
- function recommend(){const r=ConetPresentation.recommend(app);suggestion.replaceChildren();suggestion.style.setProperty('--recommend-accent',palettes[r.theme][2]);const images=node('div','recommend-images'),background=node('img'),cover=node('img');background.src=r.background;background.alt='推荐背景图';cover.src=r.cover;cover.alt='推荐缩略图';images.append(background,cover);const text=node('div','recommend-text');text.append(node('small','','为这个应用推荐'),node('strong','',r.name+' · '+r.label),node('p','',r.reason));suggestion.append(images,text,action('应用整套推荐',()=>{Object.assign(app.presentation,{theme:r.theme,background:r.background,cover:r.cover});parent.replaceChildren();automatic(parent,app)},'primary'));}
+ function recommend(){const r=ConetPresentation.recommend(app);suggestion.replaceChildren();suggestion.style.setProperty('--recommend-accent',r.accent);const images=node('div','recommend-images'),background=node('img'),cover=node('img');background.src=r.background;background.alt='推荐背景图';cover.src=r.cover;cover.alt='推荐缩略图';images.append(background,cover);const text=node('div','recommend-text');text.append(node('small','','为这个应用推荐'),node('strong','',r.name+' · '+r.label),node('p','',r.reason));suggestion.append(images,text,action('应用整套推荐',()=>{Object.assign(app.presentation,{theme:r.theme,background:r.background,cover:r.cover});parent.replaceChildren();automatic(parent,app)},'primary'));}
  recommend();themePicker(grid,app);
  const defaults={layout:app.inputs?.some(f=>['polygon','cone'].includes(f.widget))?'stacked':'split',hero:'banner',surface:'soft',density:'comfortable'};const design=app.presentation.design??={};for(const [key,value]of Object.entries(defaults))design[key]??=value;const layout=node('fieldset','config-wide component-picker');layout.append(node('legend','','页面布局 · 自动生成使用此配置'));const layoutChoices=node('div','config-grid');layout.append(layoutChoices);grid.append(layout);
  field(layoutChoices,design,'layout','内容布局',{options:{stacked:'上下布局 · 适合地图与天区',split:'均衡两栏',wide:'结果区域加宽'}});

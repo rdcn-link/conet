@@ -2,7 +2,7 @@
 
 [English](emergency.md) · [首页](../README_zh.md)
 
-在 CONET 门户打开 `/apps/emergency/`。界面采用中文。选择地震或泥石流模板，绘制矩形／多边形，设置事件位置、时间后提交分析。任务完成或手动选择历史结果之前，结果区保持空白。
+在 CoNet 门户打开 `/apps/emergency/`。界面采用中文。选择地震或泥石流模板，绘制矩形／多边形，设置事件位置、时间后提交分析。任务完成或手动选择历史结果之前，结果区保持空白。
 
 ## 数据与执行
 
@@ -64,4 +64,4 @@ bin/conet up
 
 四中心端到端测试已验证地震、泥石流、成果下载、多边形裁剪及缺测／过期场景。默认合成结果：地震疑似影响面积 208.5 平方千米、道路 228.0 千米；泥石流为 75.0 平方千米、76.5 千米。两种数据不足场景的影响统计均为 null。这些数字仅描述合成测试数据，不代表真实灾情。
 
-四个仅源码算子为 `emergency_terrain`、`emergency_imagery`、`emergency_hydrology` 和 `emergency_fusion`，版本均为 1.0。使用已有的[仓库提交命令](deployment_zh.md)登记并进入审核。CONET 本地管理员安装的算子库独立于公开仓库审批状态。
+四个仅源码算子为 `emergency_terrain`、`emergency_imagery`、`emergency_hydrology` 和 `emergency_fusion`，版本均为 1.0。使用已有的[仓库提交命令](deployment_zh.md)登记并进入审核。CoNet 本地管理员安装的算子库独立于公开仓库审批状态。

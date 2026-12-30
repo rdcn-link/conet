@@ -19,15 +19,15 @@ async def main():
     body=route.request.post_data_json;assert body['confirmed'];published=True
     await route.fulfill(json={'dataset_uri':publication['dataset_uri'],'preview_url':publication['url']})
   await p.route('**/apps/sample/api/jobs/run-0/publication',publish)
-  await p.goto('http://127.0.0.1:8870/workspace/');await p.get_by_role('button',name='我发起的数据分析',exact=True).click();await p.wait_for_selector('.analysis-card')
-  assert await p.locator('.analysis-card').count()==20
-  assert await p.locator('.analysis-card').nth(1).get_by_role('button',name='发布为 DACP 数据集',exact=True).count()==0
-  assert '发布时间' in await p.locator('.analysis-card').nth(2).inner_text()
-  await p.get_by_role('button',name='加载更多',exact=False).click();assert await p.locator('.analysis-card').count()==23
-  await p.locator('.analysis-card').first.get_by_role('button',name='发布为 DACP 数据集',exact=True).click();await p.wait_for_selector('.publication-dialog[open]');await p.locator('.publication-dialog input[name=confirmed]').check();await p.locator('.publication-dialog').get_by_role('button',name='确认发布',exact=True).click();await p.wait_for_selector('.publication-created:not([hidden])')
+  await p.goto('http://127.0.0.1:8870/analyses/');await p.wait_for_selector('.record-card')
+  assert await p.locator('.record-card').count()==20
+  assert await p.locator('.record-card').nth(1).get_by_role('button',name='发布为 DACP 数据集',exact=True).count()==0
+  assert '发布时间' in await p.locator('.record-card').nth(2).inner_text()
+  await p.get_by_role('button',name='加载更多',exact=False).click();assert await p.locator('.record-card').count()==23
+  await p.locator('.record-card').first.get_by_role('button',name='发布为 DACP 数据集',exact=True).click();await p.wait_for_selector('.publication-dialog[open]');await p.locator('.publication-dialog input[name=confirmed]').check();await p.locator('.publication-dialog').get_by_role('button',name='确认发布',exact=True).click();await p.wait_for_selector('.publication-created:not([hidden])')
   assert published
-  assert '发布时间' in await p.locator('.analysis-card').first.inner_text()
-  assert await p.locator('.analysis-card').first.get_by_role('button',name='发布为 DACP 数据集',exact=True).count()==0
+  assert '发布时间' in await p.locator('.record-card').first.inner_text()
+  assert await p.locator('.record-card').first.get_by_role('button',name='发布为 DACP 数据集',exact=True).count()==0
   assert not errors,errors
   print(json.dumps({'history_pagination':True,'failed_run_not_publishable':True,'publication_details':True,'publish_and_refresh':True,'errors':errors}));await b.close()
 asyncio.run(main())

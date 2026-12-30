@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Submit CONET sources for repository review. Does not approve submissions."""
+"""Submit CoNet sources for repository review. Does not approve submissions."""
 import argparse
 import gzip
 import hashlib
@@ -64,7 +64,7 @@ def main():
                 if process.wait()!=0:raise RuntimeError('Runtime export failed')
             descriptor=request('/api/admin/blobs','POST',file=archive)
             identifier=subprocess.check_output(['sudo','-n','docker','image','inspect',image,'--format','{{.Id}}'],text=True).strip()
-            runtime={'name':runtime_name,'version':'1.0','description':'CONET synthetic science case environment; offline execution','image':identifier,'archive':descriptor,'executors':['python'],'dependencies':{'python':'3.12','pyarrow':'26.0.1','synthetic_demo':'true'},'build':builder}
+            runtime={'name':runtime_name,'version':'1.0','description':'CoNet synthetic science case environment; offline execution','image':identifier,'archive':descriptor,'executors':['python'],'dependencies':{'python':'3.12','pyarrow':'26.0.1','synthetic_demo':'true'},'build':builder}
             request('/api/admin/runtimes','POST',runtime)
         # Build versioned local manifests to keep the public/source declarations identical.
         source=WORK/(case+'-sources.zip')

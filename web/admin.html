@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>管理员 · CoNet</title>
+  <link rel="icon" href="/assets/conet-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/navigation.css">
+  <link rel="stylesheet" href="/products.css">
+  <link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/theme.css"></head>
+<body class="conet-portal">
+  <header class="conet-navigation">
+    <a class="conet-brand" href="/"><img src="/assets/conet-mark.svg" alt=""><strong>CoNet</strong><span>数据协作网络</span></a>
+    <nav aria-label="主导航">
+      <a href="/catalog/"><i aria-hidden="true">▤</i>数据目录</a>
+      <a href="/products/"><i aria-hidden="true">◈</i>数据产品</a>
+      <a href="/services/"><i aria-hidden="true">▦</i>应用服务</a>
+      <a href="/nodes/"><i aria-hidden="true">▱</i>节点列表</a>
+      <a href="/appbuilder/"><i aria-hidden="true">◇</i>App Builder</a>
+      <a href="/admin/" aria-current="page">管理员</a>
+      <a href="/screen"><i aria-hidden="true">◎</i>协作大屏</a>
+    </nav>
+  </header>
+  <main class="products-main robot-main admin-main">
+    <div class="robot-heading conet-section-banner">
+      <div>
+        <h1 id="title">管理员登录</h1>
+      </div>
+      <button id="logout" type="button" hidden>退出登录</button>
+    </div>
+    <section class="admin-panel">
+      <p id="message" role="status"></p>
+      <form id="login" hidden>
+        <label for="token">管理员 Token</label>
+        <input id="token" type="password" required maxlength="256" autocomplete="current-password" spellcheck="false">
+        <button class="primary" type="submit">登录</button>
+      </form>
+      <div id="management" hidden>
+        <div class="admin-links">
+          <a class="robot-entry" href="/app-robot/">✧ 应用开发机器人 <span>查看草稿和审批上线 →</span></a>
+          <a class="robot-entry" href="/product-robot/">✧ 产品加工机器人 <span>查看加工结果和审批发布 →</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

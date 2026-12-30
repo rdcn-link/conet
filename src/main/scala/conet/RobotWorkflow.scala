@@ -15,7 +15,7 @@ import xstream.execution.{RemoteItemProvider,RemoteItemRequest,StreamCancel,Stre
 object RobotWorkflow {
  def executionSnapshot(root:JsonNode,history:Seq[JsonNode]):JsonNode={
   val n=Support.copy(root);val rootId=root.path("record_id").asText
-  val steps=history.filter(_.path("parent_execution_id").asText==rootId).filter(_.has("task_id")).map{raw=>val step=Support.copy(raw);step.put("id",raw.path("task_id").asText).put("node_identity","local").put("node","CONET 本地 XStream");step}
+  val steps=history.filter(_.path("parent_execution_id").asText==rootId).filter(_.has("task_id")).map{raw=>val step=Support.copy(raw);step.put("id",raw.path("task_id").asText).put("node_identity","local").put("node","CoNet 本地 XStream");step}
   n.set[JsonNode]("steps",Support.arr(steps));n.putObject("nodes").putObject("local").put("execution_id",rootId);n
  }
  def sameMetadata(a:JsonNode,b:JsonNode):Boolean=if(a.isNumber&&b.isNumber)a.decimalValue.compareTo(b.decimalValue)==0 else if(a.isArray&&b.isArray)a.size==b.size&&a.elements.asScala.zip(b.elements.asScala).forall{case(x,y)=>sameMetadata(x,y)} else if(a.isObject&&b.isObject)a.fieldNames.asScala.toSet==b.fieldNames.asScala.toSet&&a.fields.asScala.forall(e=>sameMetadata(e.getValue,b.path(e.getKey))) else a==b

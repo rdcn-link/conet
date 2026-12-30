@@ -4,7 +4,7 @@
 
 Open **Data products** (`/products/`) to browse live, published analysis products. Both manually published results and robot-generated products approved by an administrator appear here. Search by title or application, filter by origin, open the independent product page or copy the DACP dataset URI. Withdrawn and expired publications disappear from this list.
 
-**Product processing robot** (`/product-robot/`) is the single-user management page. It shows scheduling, research records, workflow designs, local operator source/tests, quality checks, results and approval decisions. Management uses the existing deployment access controls; it does not introduce accounts or login. Restrict management access at the reverse proxy or network boundary when deploying publicly.
+**Product processing robot** (`/product-robot/`) shows scheduling, research records, workflow designs, local operator source and tests, quality checks, results and approval decisions. Sign in with the shared CoNet administrator session to manage it. [Administrator login and Token configuration](admin.md)
 
 ## Research and processing
 
@@ -29,7 +29,7 @@ Generated operators use the Python SDK and a host-selected, installed image pinn
 
 Jobs execute locally, with remote reads through the configured Union. Local operator packages are never submitted to DACP nodes or Union. Jobs can reuse public operators and create up to four local Transform operators; a round has at most 16 steps. An explicit `client_sink@1.0` returns the single JSON result. This first implementation supports source `bytes` and `records` views; scientific arrays retain their published structure and are not silently flattened. New operator dependencies must already be available in the selected image. Model-produced tests establish only their stated checks, not scientific correctness.
 
-At most one robot analysis runs at a time. The shared application scheduler also applies global capacity and disk admission limits. A queue of ten pending approvals pauses new research. An overdue run blocks further robot submissions until it terminates or is cancelled. Pausing the schedule stops future rounds; it does not cancel an active analysis. Use the record's **Cancel** action for cancellation. Stopping CONET closes robot services and cancels their active local executions.
+At most one robot analysis runs at a time. The shared application scheduler also applies global capacity and disk admission limits. A queue of ten pending approvals pauses new research. An overdue run blocks further robot submissions until it terminates or is cancelled. Pausing the schedule stops future rounds; it does not cancel an active analysis. Use the record's **Cancel** action for cancellation. Stopping CoNet closes robot services and cancels their active local executions.
 
 ## Approval and publishing
 
@@ -57,7 +57,7 @@ appbuilder:
     codex_config: /etc/conet/model.toml
   product_robot:
     enabled: true
-    interval_seconds: 1800
+    interval_seconds: 7200
     max_run_seconds: 3600
     repositories: [https://operators.example.org]
     local_runtime:
@@ -65,11 +65,11 @@ appbuilder:
       image: sha256:REPLACE_WITH_INSTALLED_IMAGE_ID
 ```
 
-The image must be installed and use a real 64-hex-digit Docker image ID, not the placeholder. It must include the XStream Python SDK, Python standard library and dependencies needed by generated code. The CONET service account needs Docker access. No source code is executed on the host during the Python package build. Additional repository operators use their registered runtimes and existing download verification.
+The image must be installed and use a real 64-hex-digit Docker image ID, not the placeholder. It must include the XStream Python SDK, Python standard library and dependencies needed by generated code. The CoNet service account needs Docker access. No source code is executed on the host during the Python package build. Additional repository operators use their registered runtimes and existing download verification.
 
 `product_robot.codex_config` optionally selects a separate server-side model configuration; otherwise the existing `page_generation.codex_config` connection is used. The provider must support the Responses API. Tokens remain in the server configuration/environment and are never included in bundles or Git. Each round makes one bounded model request; the default model deadline is 240 seconds. Rejected or invalid model plans are recorded without submitting a Job.
 
-Intervals range from 60 seconds to 30 days; observation limits range from 60 seconds to 24 hours. The first scheduled check is delayed by one minute. Schedule toggles and the next planned time persist under `.state/product-robot/schedule.json`; a saved toggle takes precedence over the initial `enabled` value. Restart recovers observation of recorded runs and marks ambiguous planning/submission records interrupted rather than blindly submitting them again. There is no automatic approval.
+Intervals range from 60 seconds to 30 days; observation limits range from 60 seconds to 24 hours. The default processing interval is two hours. The first scheduled check is delayed by one minute. Resuming a paused schedule starts a fresh interval. Schedule toggles and the next planned time persist under `.state/product-robot/schedule.json`; a saved toggle takes precedence over the initial `enabled` value. Restart recovers observation of recorded runs and marks ambiguous planning/submission records interrupted rather than blindly submitting them again. There is no automatic approval.
 
 ## HTTP interface
 

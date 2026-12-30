@@ -6,7 +6,7 @@ import java.nio.file.{Files,Path,StandardCopyOption}
 import scala.jdk.CollectionConverters._
 
 /** Published application definitions and revision-checked editing. */
-final class Applications(settings:Settings,cases:Map[String,CaseService],inputFiles:conet.appbuilder.InputFiles=conet.appbuilder.InputFiles.unavailable) extends AutoCloseable {
+final class Applications(settings:Settings,cases:Map[String,CaseService],inputFiles:conet.appbuilder.InputFiles=conet.appbuilder.InputFiles.unavailable,checkRobotSources:JsonNode=>Unit=_=>()) extends AutoCloseable {
  private val directory=settings.state.resolve("appbuilder/definitions")
  private val lifecyclePath=settings.state.resolve("appbuilder/lifecycle.json")
  private var lifecycle=if(Files.isRegularFile(lifecyclePath))Support.copy(Support.read(lifecyclePath))else Values.obj
@@ -30,7 +30,7 @@ final class Applications(settings:Settings,cases:Map[String,CaseService],inputFi
   require(!usesManifest(d.config)&& !d.variableBindings.values.exists(b=>b.has("dataset")||b.has("manifest")),"该应用需要配置 data.scope 数据上下文")
  }}
  private def manifest(d:Definition):JsonNode={val scope=d.config.path("data").path("scope").asText("");if(scope.isEmpty)Support.obj else Support.read(settings.caseState(scope).resolve("data/manifest.json"))}
- private def create(d:Definition)=new ApplicationService(d,settings.state.resolve("appbuilder/runs").resolve(d.id),()=>manifest(d),new UnionBackend(()=>settings.connection),s"/apps/${d.id}",inputFiles,Some(settings.analysisScheduler))
+ private def create(d:Definition)=new ApplicationService(d,settings.state.resolve("appbuilder/runs").resolve(d.id),()=>manifest(d),new UnionBackend(()=>settings.connection),s"/apps/${d.id}",inputFiles,Some(settings.analysisScheduler),authorizeJob=job=>if(ApplicationRobot.owns(d.id))checkRobotSources(job))
  private def revision(d:Definition):String=java.security.MessageDigest.getInstance("SHA-256").digest((xstream.util.YamlDocument.dump(Values.copy(d.config).put("job","job.yaml"))+d.jobYaml).getBytes(java.nio.charset.StandardCharsets.UTF_8)).map(b=>f"${b&255}%02x").mkString
  def activeRunKeys:Set[(String,String)]=synchronized{services.values.flatMap(s=>s.records.filter(r=>Set("queued","running")(r.path("state").asText)).map(r=>s.id->r.path("id").asText)).toSet}
  def history(publications:JsonNode):JsonNode=synchronized{
@@ -45,8 +45,11 @@ final class Applications(settings:Settings,cases:Map[String,CaseService],inputFi
  def statisticsWith(additional:Seq[ApplicationService]):JsonNode=synchronized{conet.appbuilder.Usage.aggregate((services.values.toVector++additional).flatMap(_.records))}
  def statisticsFor(ids:Set[String]):JsonNode=synchronized{conet.appbuilder.Usage.aggregate(services.values.filter(s=>ids(s.id)).toVector.flatMap(_.records))}
  def list:JsonNode=synchronized{Values.array(services.values.toVector.filter(s=>publicationStatus(s.id)!="deleted").sortBy(_.id).map{s=>
-  val p=s.definition.config.path("presentation");val n=Values.obj.put("id",s.id).put("title",s.definition.config.path("title").asText).put("description",s.definition.config.path("description").asText).put("url",s"/apps/${s.id}/").put("cover_url",p.path("cover").asText("/assets/app-cover.svg")).put("submissions",s.records.size).put("revision",revision(s.definition)).put("status",publicationStatus(s.id))
-  s.records.map(_.path("created_at").asText).filter(_.nonEmpty).sorted.lastOption.foreach(n.put("last_analysis_at",_))
+  val records=s.records
+  val p=s.definition.config.path("presentation");val n=Values.obj.put("id",s.id).put("title",s.definition.config.path("title").asText).put("description",s.definition.config.path("description").asText).put("url",s"/apps/${s.id}/").put("cover_url",p.path("cover").asText("/assets/app-cover.svg")).put("submissions",records.size).put("revision",revision(s.definition)).put("status",publicationStatus(s.id))
+  def latest(key:String):Option[String]=records.flatMap(r=>scala.util.Try(java.time.Instant.parse(r.path(key).asText)).toOption).maxOption.map(_.toString)
+  latest("created_at").foreach(n.put("last_analysis_at",_))
+  latest("started_at").foreach(n.put("last_execution_at",_))
   n.set[JsonNode]("tags",if(p.path("tags").isArray)p.path("tags")else Values.array(Seq.empty));n
  })}
  def upload(n:JsonNode):JsonNode={
@@ -68,7 +71,18 @@ final class Applications(settings:Settings,cases:Map[String,CaseService],inputFi
   out.set[JsonNode]("application",app);out.set[JsonNode]("job",job);out.put("application_yaml",xstream.util.YamlDocument.dump(app)).put("job_yaml",xstream.util.YamlDocument.dump(job));out
  }
  def validate(n:JsonNode):JsonNode={require(n.path("application_yaml").isTextual&&n.path("job_yaml").isTextual,"请提供应用 YAML 与 Job YAML");val d=Definition.parse(n.path("application_yaml").asText,n.path("job_yaml").asText);checkScope(d);val out=Values.obj.put("valid",true).put("id",d.id);out.set[JsonNode]("application",d.publicConfig);out.set[JsonNode]("manifest",manifest(d));if(n.has("inputs"))out.set[JsonNode]("inputs",d.validate(n.path("inputs"),manifest(d)));out}
- def save(n:JsonNode):JsonNode=synchronized{
+ def save(n:JsonNode):JsonNode={
+  val id=xstream.util.YamlDocument.parse(n.path("application_yaml").asText).path("id").asText
+  require(!ApplicationRobot.owns(id),"应用开发机器人管理的草稿只能从审批页发布；可复制为手工应用")
+  saveDefinition(n)
+ }
+ private[conet] def publishRobotDraft(n:JsonNode):JsonNode=synchronized{
+  val d=Definition.parse(n.path("application_yaml").asText,n.path("job_yaml").asText)
+  require(ApplicationRobot.owns(d.id) && d.id==n.path("app_id").asText && !services.contains(d.id),"机器人应用标识无效或已存在")
+  checkRobotSources(xstream.util.YamlDocument.parse(d.jobYaml))
+  saveDefinition(n)
+ }
+ private def saveDefinition(n:JsonNode):JsonNode=synchronized{
   validate(n);val d=Definition.parse(n.path("application_yaml").asText,n.path("job_yaml").asText)
   require(publicationStatus(d.id)!="deleted","该应用标识已删除，请使用新的应用标识")
   services.get(d.id).foreach{s=>require(!s.active,"应用有正在执行或排队的分析，请完成或取消后再保存");require(n.path("revision").asText==revision(s.definition),"应用已存在或已被修改，请先加载当前版本")}

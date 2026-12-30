@@ -32,7 +32,7 @@ async def run(args):
   await page.locator('#open-preview').click()
   await page.locator('.theme-card').first.wait_for()
   assert await page.locator('.theme-card').count()==5
-  await page.get_by_role('radio',name='珊瑚红',exact=True).check()
+  await page.get_by_role('radio',name='浅湖青',exact=True).check()
   await page.locator('#auto-settings-generate').click()
   await page.wait_for_function("document.querySelector('#preview-panel').open && !document.querySelector('#open-preview').disabled")
   await page.locator('#close-preview').click()

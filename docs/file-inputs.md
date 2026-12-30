@@ -1,6 +1,6 @@
 # Upload files as application inputs
 
-Visitors can upload a file in the application form without logging in. CONET streams it to staging storage, checks the extension and size, and returns an opaque upload reference. Submission binds a server-generated DACP Item URI to a fixed Job variable. Clients cannot supply a filesystem path or substitute their own URI for an upload reference.
+Visitors can upload a file in the application form without logging in. CoNet streams it to staging storage, checks the extension and size, and returns an opaque upload reference. Submission binds a server-generated DACP Item URI to a fixed Job variable. Clients cannot supply a filesystem path or substitute their own URI for an upload reference.
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ The effective upload maximum is the smaller of field `max_bytes` and `hosting.ma
 
 ## Storage and retention
 
-All eight Node members—seven scientific data centers and one shared center—remain connected to the Union. The shared center stores application input files. Each accepted submission receives a separate immutable run directory and an `input-<run-id>` dataset, addressed with the shared node's full `dacp://…` URI. Input datasets are excluded from public Catalog listings; direct reads still use the DACP node's normal authorization. Workspaces require no login and do not provide user privacy. Upload identifiers are not user authentication.
+All eight Node members—seven scientific data centers and one shared center—remain connected to the Union. The shared center stores application input files. Each accepted submission receives a separate immutable run directory and an `input-<run-id>` dataset, addressed with the shared node's full `dacp://…` URI. Input datasets are excluded from public Catalog listings; direct reads still use the DACP node's normal authorization. Application inputs use shared storage. Upload identifiers are not user authentication.
 
 ```yaml
 appbuilder:
@@ -75,7 +75,7 @@ python3 scripts/smoke_input_retention.py --url http://127.0.0.1:8870
 
 File inputs offer upload and remote DACP Item modes. Remote mode submits `{"uri":"dacp://host:port/dataset/item.csv"}`, binds the same Job variable and creates no local upload copy. The server validates paths, required views and known file sizes; folders are accepted only for an explicitly advertised bytes view requested by the input. URI user information, queries and fragments are rejected. Connections verify server identity using the configured CA and never forward Union credentials to user-supplied origins. The execution target must still be able to access and read the Item.
 
-Deployments using a public reverse proxy can configure the public DACP service origins for the Union and shared node. CONet uses its corresponding internal connection and verifies the TLS certificate when a pasted Item URI matches one of these configured origins.
+Deployments using a public reverse proxy can configure the public DACP service origins for the Union and shared node. CoNet uses its corresponding internal connection and verifies the TLS certificate when a pasted Item URI matches one of these configured origins.
 
 ```yaml
 appbuilder:
@@ -86,7 +86,7 @@ appbuilder:
 
 ## Reuse analysis inputs
 
-Analysis history in the App and workspace displays input availability, filenames and cleanup time. **Keep inputs long-term** pins the run's uploaded snapshots; they remain non-public and count against the input quota. **Resume automatic cleanup** starts a fresh configured retention period for a completed run. Active runs remain protected until they finish. Published results and uploaded input retention are independent.
+The analysis records page displays input availability, filenames and cleanup time. **Keep inputs long-term** pins the run's uploaded snapshots; they remain non-public and count against the input quota. **Resume automatic cleanup** starts a fresh configured retention period for a completed run. Active runs remain protected until they finish. Published results and uploaded input retention are independent.
 
 **Rerun** creates a new analysis with the saved Job, application definition, manifest, parameters and dataset bindings, including when the App has subsequently been edited. Uploaded files are taken from the original run snapshot, not the staging reference. Submission checks expiry, file presence, safe paths, size and SHA-256 before scheduling; a missing, expired or changed input requires uploading again. The new run receives a separate input URI and retention period. Queue limits, cancellation and storage quotas also apply to reruns. Remote Items are checked again but are not snapshotted; their contents may change, so this does not promise identical results.
 

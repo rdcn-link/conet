@@ -46,9 +46,9 @@ sequenceDiagram
 
 ## 安全与存储
 
-浏览器不持有服务凭据。后端以 runner 账号访问 Union；成员接纳 Union 后允许其执行配置范围内的节点操作。私钥和 Token 保存在被忽略的 `.state/` 下。CONET 采用单用户模式，应用、分析记录和产品统一管理。节点服务凭据仍由管理员维护，见[工作空间](workspaces_zh.md)。面向公网部署时，应使用已有反向代理、访问边界和运维加固措施。
+浏览器不持有服务凭据。后端以 runner 账号访问 Union；成员接纳 Union 后允许其执行配置范围内的节点操作。私钥和 Token 保存在被忽略的 `.state/` 下。CoNet 采用单用户模式，应用、分析记录和产品统一管理。节点服务凭据仍由管理员维护，见[共享托管](shared-hosting_zh.md)。面向公网部署时，应使用已有反向代理、访问边界和运维加固措施。
 
-![CONET 运行大屏](images/screen.png)
+![CoNet 运行大屏](images/screen.png)
 
 ## 地球大屏与视觉标识
 
@@ -56,11 +56,11 @@ sequenceDiagram
 
 中心可在 `conet.yaml` 中配置可选 `location`，含 `longitude`、`latitude`、`label`。内置兰州/北京/昆明坐标**仅为示意**，七个演示服务均运行于同一台机器。地球纹理来自 [three.js 示例资源](https://github.com/mrdoob/three.js/blob/dev/examples/textures/planets/earth_atmos_2048.jpg)，许可附于 `web/assets/threejs-LICENSE.txt`。纹理随项目提供，大屏不依赖外部地图 API。节点位置与源数据覆盖区域是两个不同概念。
 
-CONET 的 SVG 标识位于 `web/assets/conet-mark.svg`：浅青色圆角方形内，四个青绿色节点连成连续网络，表达参与方之间的连接与协同分析。门户、大屏、已发布应用和浏览器图标共用此资源。
+CoNet 的 SVG 标识位于 `web/assets/conet-mark.svg`：浅青色圆角方形内，四个青绿色节点连成连续网络，表达参与方之间的连接与协同分析。门户、大屏、已发布应用和浏览器图标共用此资源。
 
 数据目录为各数据集和已发布产品显示缩略图。内置科学数据缩略图取自合成案例的代表性样本。文档、表格和通用产品缩略图表示数据类型。没有匹配预设的条目显示通用缩略图。
 
-生成三个内置案例的数据后，运行 `python scripts/generate-catalog-thumbnails.py` 可重新生成 `web/assets/catalog-thumbnails/` 下的 PNG。脚本使用 NumPy、Matplotlib、Rasterio 和 Astropy，默认从 `.state/cases/` 读取案例数据。传入 `--observatory-match /path/to/matches.csv` 可用合成颜色－颜色分析结果生成天文产品缩略图。
+生成三个内置案例的数据后，运行 `python scripts/generate-catalog-thumbnails.py` 可重新生成 `web/assets/catalog-thumbnails/` 下的 PNG。脚本使用 NumPy、Matplotlib、Rasterio 和 Astropy，默认从 `.state/cases/` 读取案例数据。 传入 `--observatory-match /path/to/matches.csv` 可用合成颜色－颜色分析结果生成天文产品缩略图。
 
 ### 各中心数据量
 

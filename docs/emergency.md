@@ -2,7 +2,7 @@
 
 [中文](emergency_zh.md) · [Home](../README.md)
 
-Open `/apps/emergency/` in the CONET portal. The interface is Chinese. Choose an earthquake or mudslide template, draw a rectangle/polygon, set the event location/time and submit an analysis. Results remain empty until a job completes or a user explicitly selects a historical result.
+Open `/apps/emergency/` in the CoNet portal. The interface is Chinese. Choose an earthquake or mudslide template, draw a rectangle/polygon, set the event location/time and submit an analysis. Results remain empty until a job completes or a user explicitly selects a historical result.
 
 ## Data and execution
 
@@ -64,4 +64,4 @@ The generator rejects an existing output directory. Generated data, local operat
 
 The live four-center smoke checks completed earthquake and mudslide jobs, artifact downloads, polygon clipping, and missing/stale scenarios. Default synthetic results were 208.5 km² /228.0 km suspected road impact for earthquake and 75.0 km² /76.5 km for mudslide. Both incomplete scenarios returned null impact statistics. These numbers describe the synthetic fixture, not actual disasters.
 
-The four source-only operators are `emergency_terrain`, `emergency_imagery`, `emergency_hydrology` and `emergency_fusion`, version 1.0. Register/review them with the existing [repository submission command](deployment.md#submit-operators-for-review). CONET's local administrator-installed library is independent of public repository approval.
+The four source-only operators are `emergency_terrain`, `emergency_imagery`, `emergency_hydrology` and `emergency_fusion`, version 1.0. Register/review them with the existing [repository submission command](deployment.md#submit-operators-for-review). CoNet's local administrator-installed library is independent of public repository approval.
